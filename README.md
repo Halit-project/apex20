@@ -1,5 +1,9 @@
 # Apex 20
 
+**Hemen oyna: https://halit-project.github.io/apex20/**
+
+![Apex 20](kapak.jpg)
+
 Tarayıcıda çalışan 3B açık tekerlekli yarış oyunu. Yirmi araç, beş pist, pit stop, yağmur, sezon modu.
 
 ## Oynamak
