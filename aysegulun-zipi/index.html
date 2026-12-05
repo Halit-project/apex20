@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f4f0">
+<title>Ayşegül'ün Zip'i — Yol Çizme Bulmacası</title>
+<style>
+  :root {
+    --bg: #f7f4f0;
+    --ink: #1f1d24;
+    --muted: #7a7382;
+    --board: #e7e1d9;
+    --cell: #ffffff;
+    --visit: #fff0e7;
+    --c1: #ff8a3d;          /* yol gradyanı: turuncu */
+    --c2: #ff3d8b;          /* yol gradyanı: pembe   */
+    --wall: #2a2733;
+    --err: #d9344f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body { min-height: 100vh; min-height: 100svh; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--c1); outline-offset: 2px; }
+
+  .app {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 11px;
+  }
+
+  /* ---------- Üst bölüm ---------- */
+  header.top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .logo {
+    margin: 0; font-size: clamp(24px, 7vw, 32px); font-weight: 800; white-space: nowrap; letter-spacing: -.5px;
+    color: #e0283f;  /* düz, canlı kırmızı */
+  }
+  .timer {
+    font-variant-numeric: tabular-nums; font-weight: 700; font-size: 22px;
+    background: #fff; padding: 6px 16px; border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08); transition: background .3s, color .3s;
+  }
+  .timer.done { color: #fff; background: linear-gradient(90deg, var(--c1), var(--c2)); }
+  .sub { width: 100%; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+
+  /* ---------- Mod ve ayarlar ---------- */
+  .tabs { display: flex; width: 100%; background: #ebe5de; border-radius: 999px; padding: 4px; }
+  .tabs button {
+    flex: 1; border: 0; background: transparent; padding: 9px 10px; border-radius: 999px;
+    font-weight: 600; color: var(--muted);
+  }
+  .tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .settings { display: flex; gap: 8px; width: 100%; transition: opacity .2s; }
+  .settings.locked { opacity: .4; pointer-events: none; }
+  .seg { display: flex; flex: 1; min-width: 0; background: #ebe5de; border-radius: 12px; padding: 3px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; padding: 7px 2px; border-radius: 9px;
+    font-size: 14px; font-weight: 600; color: var(--muted);
+  }
+  .seg button.active { background: var(--ink); color: #fff; }
+
+  /* ---------- Oyun alanı ---------- */
+  .board-wrap {
+    width: min(100%, 520px, max(250px, calc(100vh - 340px)));
+    width: min(100%, 520px, max(250px, calc(100svh - 340px)));
+    aspect-ratio: 1 / 1;
+    position: relative;
+    touch-action: none;              /* dokunmatikte sayfa kaymasın */
+    user-select: none; -webkit-user-select: none;
+  }
+  #board { width: 100%; height: 100%; display: block; touch-action: none; overflow: visible; }
+  .board-bg { fill: var(--board); }
+  .cell { fill: var(--cell); transition: fill .15s; }
+  .cell.on { fill: var(--visit); }
+  .wall { stroke: var(--wall); stroke-width: 9; stroke-linecap: round; }
+  .num-dot { fill: #1f1d24; }
+  .num-txt { fill: #fff; font-size: 34px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .num-ring { fill: none; stroke: var(--c1); stroke-width: 4; opacity: 0; }
+  .num.next .num-ring { animation: ring 1.4s ease-in-out infinite; }
+  .num.passed .num-ring { opacity: 1; stroke: #fff; stroke-width: 3; animation: none; }
+  .head-dot { fill: #fff; }
+  .hint-ring { fill: none; stroke: var(--c2); stroke-width: 5; stroke-dasharray: 10 8; animation: blink .8s ease-in-out infinite; }
+  .hint-line { stroke: var(--c2); stroke-width: 6; stroke-dasharray: 4 12; stroke-linecap: round; opacity: .8; }
+  @keyframes ring { 0%,100% { opacity: .15; } 50% { opacity: .9; } }
+  @keyframes blink { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+
+  .shake { animation: shake .32s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); } 80% { transform: translateX(2px); }
+  }
+  /* Kazanınca hücreler yol sırasıyla "zıplar" */
+  #board.won .cell.on { transform-box: fill-box; transform-origin: center; animation: pop .45s ease both; }
+  @keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(.82); fill: #ffd2bd; } 100% { transform: scale(1); } }
+
+  .msg { min-height: 20px; font-size: 14px; color: var(--muted); text-align: center; transition: color .2s; }
+  .msg.err { color: var(--err); font-weight: 600; }
+
+  /* ---------- Butonlar ---------- */
+  .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+  .controls button {
+    border: 0; background: #fff; border-radius: 14px; padding: 11px 4px;
+    font-size: 14px; font-weight: 600; line-height: 1.15;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .controls button.primary { background: var(--ink); color: #fff; }
+  .controls button:active:not(:disabled) { transform: translateY(1px); }
+
+  /* ---------- Kazanma kartı ---------- */
+  .wincard {
+    display: none; width: 100%; text-align: center; color: #fff;
+    background: linear-gradient(120deg, var(--c1), var(--c2));
+    border-radius: 18px; padding: 14px 16px 16px;
+    box-shadow: 0 8px 24px rgba(255, 61, 139, .25);
+  }
+  .wincard.show { display: block; animation: rise .45s cubic-bezier(.2,1.4,.4,1); }
+  .wincard h2 { margin: 0 0 4px; font-size: 22px; }
+  .wincard p { margin: 0; font-size: 14px; opacity: .95; }
+  .wincard .row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .wincard button {
+    border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 700;
+    background: #fff; color: var(--ink);
+  }
+  .wincard button.ghost { background: rgba(255,255,255,.22); color: #fff; }
+  @keyframes rise { from { transform: translateY(12px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* ---------- Nasıl oynanır ---------- */
+  .howto { width: 100%; background: #fff; border-radius: 16px; padding: 4px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 14px; line-height: 1.5; }
+  .howto summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+  .howto ul { margin: 0 0 12px; padding-left: 20px; }
+  .howto li { margin: 3px 0; }
+
+  /* ---------- Konfeti ve bildirim ---------- */
+  #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+  .cf { position: absolute; top: -16px; width: 9px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--rot)); } }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 20px); opacity: 0; transition: .25s;
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; z-index: 60; pointer-events: none; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shake, #board.won .cell.on, .wincard.show { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 class="logo">Ayşegül'ün Zip'i</h1>
+    <div class="timer" id="timer" aria-live="off">0:00</div>
+  </header>
+  <div class="sub"><span id="infoLeft"></span><span id="infoRight"></span></div>
+
+  <nav class="tabs" id="modeTabs" aria-label="Oyun modu">
+    <button data-mode="free" class="active">Serbest</button>
+    <button data-mode="daily">Günün Bulmacası</button>
+  </nav>
+
+  <div class="settings" id="settings">
+    <div class="seg" id="sizeSeg" aria-label="Izgara boyutu">
+      <button data-size="5">5×5</button>
+      <button data-size="6">6×6</button>
+      <button data-size="7">7×7</button>
+    </div>
+    <div class="seg" id="diffSeg" aria-label="Zorluk">
+      <button data-diff="kolay">Kolay</button>
+      <button data-diff="orta">Orta</button>
+      <button data-diff="zor">Zor</button>
+    </div>
+  </div>
+
+  <div class="board-wrap" id="boardWrap">
+    <svg id="board" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bulmaca ızgarası">
+      <defs id="defs"></defs>
+      <rect class="board-bg" id="boardBg"></rect>
+      <g id="cellsLayer"></g>
+      <g id="wallsLayer"></g>
+      <g id="pathLayer"></g>
+      <g id="hintLayer"></g>
+      <g id="numsLayer"></g>
+      <g id="headLayer"></g>
+    </svg>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <div class="wincard" id="winCard">
+    <h2 id="winTitle"></h2>
+    <p id="winSub"></p>
+    <div class="row">
+      <button id="shareBtn" hidden>Paylaş</button>
+      <button id="againBtn" class="ghost">Yeni Bulmaca</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="undoBtn">↶ Geri Al</button>
+    <button id="clearBtn">Temizle</button>
+    <button id="hintBtn">💡 İpucu</button>
+    <button id="newBtn" class="primary">Yeni Bulmaca</button>
+  </div>
+
+  <details class="howto" id="howto">
+    <summary>Nasıl oynanır?</summary>
+    <ul>
+      <li><b>1</b> numaralı hücreye dokun ve parmağını ya da fareni sürükleyerek yol çiz.</li>
+      <li>Yol yalnızca yatay ve dikey gider; çapraz gidemez, duvarlardan geçemez.</li>
+      <li>Numaralardan <b>sırayla</b> geçmelisin: 1 → 2 → 3 … ve yol en büyük numarada bitmeli.</li>
+      <li>Izgaradaki <b>her hücreden tam bir kez</b> geçmelisin.</li>
+      <li>Geri sürüklersen son adım silinir; yolun ortasındaki bir hücreye dokunursan yol oraya kadar kısalır.</li>
+      <li>Takılırsan <b>İpucu</b> doğru çözümün sıradaki adımını gösterir (ipucu kullanılan turlar rekora sayılmaz).</li>
+    </ul>
+  </details>
+</div>
+<div id="confetti"></div>
+<div id="toast" role="status"></div>
+
+<!-- =====================================================================
+     BÖLÜM 1 — BULMACA MANTIĞI (DOM'a dokunmaz: üretim, çözücü, tekillik)
+     ===================================================================== -->
+<script id="logic">
+'use strict';
+
+/* ---------------------------------------------------------------------
+ * 1.1 Tohumlu rastgele sayı üreteci (mulberry32)
+ * Aynı tohum => aynı sayı dizisi. Günün bulmacası bu sayede herkeste aynı.
+ * ------------------------------------------------------------------- */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** [min, max] aralığında tam sayı */
+function randInt(rng, min, max) { return min + Math.floor(rng() * (max - min + 1)); }
+
+/** Fisher–Yates karıştırma (yerinde) */
+function shuffle(rng, arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+/** Bir metni 32 bitlik tohuma çevirir (FNV-1a) — tarih tohumu için */
+function hashString(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/* ---------------------------------------------------------------------
+ * 1.2 Izgara yardımcıları
+ * Hücreler 0..N*N-1 arası tek sayıyla tutulur: hücre = satır * N + sütun
+ * ------------------------------------------------------------------- */
+/** Her hücrenin yatay/dikey komşularını döndürür */
+function buildNeighbors(N) {
+  const nb = [];
+  for (let c = 0; c < N * N; c++) {
+    const r = Math.floor(c / N), k = c % N, list = [];
+    if (r > 0) list.push(c - N);
+    if (r < N - 1) list.push(c + N);
+    if (k > 0) list.push(c - 1);
+    if (k < N - 1) list.push(c + 1);
+    nb.push(list);
+  }
+  return nb;
+}
+
+/** İki komşu hücre arasındaki kenarın benzersiz anahtarı (duvarlar bununla tutulur) */
+function edgeKey(a, b) { return a < b ? a * 100 + b : b * 100 + a; }
+
+/** İki hücre yatay/dikey komşu mu? */
+function areNeighbors(N, a, b) {
+  const ra = Math.floor(a / N), ca = a % N, rb = Math.floor(b / N), cb = b % N;
+  return Math.abs(ra - rb) + Math.abs(ca - cb) === 1;
+}
+
+/* ---------------------------------------------------------------------
+ * 1.3 Rastgele Hamilton yolu (her hücreden tam bir kez geçen yol)
+ * Geri izlemeli DFS + Warnsdorff kuralı: önce en az boş komşusu olan
+ * hücre denenir. Eşitlikler rastgele bozulur, böylece her yol farklı olur.
+ * Ek budamalar: kalan boş hücreler bağlı olmalı, en fazla bir çıkmaz olabilir.
+ * ------------------------------------------------------------------- */
+function generateHamiltonPath(N, rng) {
+  const L = N * N;
+  const nbrs = buildNeighbors(N);
+  const visited = new Uint8Array(L);
+  const queue = new Int16Array(L);
+  let path = [];
+  let nodes = 0;
+  const NODE_BUDGET = 4000;          // bir denemede en fazla düğüm; aşılırsa yeni başlangıç
+
+  // Boş (ziyaret edilmemiş) komşu sayısı
+  function freeDegree(c) {
+    let d = 0;
+    for (const n of nbrs[c]) if (!visited[n]) d++;
+    return d;
+  }
+
+  // Bu noktadan sonra tamamlanması hâlâ mümkün mü? (hızlı ön kontroller)
+  function viable(head) {
+    const remaining = L - path.length;
+    if (remaining === 0) return true;
+    let deadEnds = 0;
+    for (let c = 0; c < L; c++) {
+      if (visited[c]) continue;
+      let d = 0;
+      for (const n of nbrs[c]) if (!visited[n] || n === head) d++;
+      if (d === 0) return false;
+      if (d === 1 && ++deadEnds > 1) return false;   // yalnızca yolun sonu çıkmaz olabilir
+    }
+    // Bağlılık: baştan BFS ile tüm boş hücrelere ulaşılabilmeli
+    const seen = new Uint8Array(L);
+    let qh = 0, qt = 0, reached = 0;
+    queue[qt++] = head; seen[head] = 1;
+    while (qh < qt) {
+      const c = queue[qh++];
+      for (const n of nbrs[c]) {
+        if (!visited[n] && !seen[n]) { seen[n] = 1; reached++; queue[qt++] = n; }
+      }
+    }
+    return reached === remaining;
+  }
+
+  function dfs(head) {
+    if (path.length === L) return true;
+    if (++nodes > NODE_BUDGET) return false;
+    // Warnsdorff sıralaması (+ eşitlikleri bozan küçük rastgele gürültü)
+    const cand = [];
+    for (const n of nbrs[head]) if (!visited[n]) cand.push({ c: n, k: freeDegree(n) + rng() * 0.9 });
+    cand.sort((x, y) => x.k - y.k);
+    for (const { c } of cand) {
+      visited[c] = 1; path.push(c);
+      if (viable(c) && dfs(c)) return true;
+      visited[c] = 0; path.pop();
+      if (nodes > NODE_BUDGET) return false;
+    }
+    return false;
+  }
+
+  for (let attempt = 0; attempt < 300; attempt++) {
+    visited.fill(0); path = []; nodes = 0;
+    // Tek N'de (5×5, 7×7) Hamilton yolu yalnızca "çoğunluk rengindeki"
+    // (satır+sütun çift) hücrede başlayabilir; satranç tahtası parite kuralı.
+    let start;
+    do { start = randInt(rng, 0, L - 1); }
+    while (N % 2 === 1 && (Math.floor(start / N) + start % N) % 2 === 1);
+    visited[start] = 1; path.push(start);
+    if (dfs(start)) return path;
+  }
+  // Güvenlik ağı (pratikte hiç çalışmaz): yılan biçiminde yol
+  path = [];
+  for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) path.push(r * N + (r % 2 ? N - 1 - k : k));
+  return path;
+}
+
+/* ---------------------------------------------------------------------
+ * 1.4 Ayarlar: numara ve duvar sayıları
+ * ------------------------------------------------------------------- */
+const CLUE_RANGE = { 5: [6, 9], 6: [8, 12], 7: [10, 15] };   // boyuta göre numara sayısı
+const WALL_RANGE = { kolay: [0, 0], orta: [2, 4], zor: [5, 8] };
+const DIFF_NAMES = { kolay: 'Kolay', orta: 'Orta', zor: 'Zor' };
+
+/** Zorluk arttıkça daha az numara verilir (Kolay: üst uç, Zor: alt uç) */
+function pickClueCount(N, diff, rng) {
+  const [lo, hi] = CLUE_RANGE[N];
+  const span = hi - lo;
+  const a = lo + Math.floor(span / 3), b = lo + Math.ceil(2 * span / 3);
+  if (diff === 'kolay') return randInt(rng, b, hi);
+  if (diff === 'orta') return randInt(rng, a, b);
+  return randInt(rng, lo, a);
+}
+
+/** Yol boyunca K numarayı kabaca eşit aralıkla yerleştirir (indeksler). 0 ve L-1 her zaman dahil. */
+function placeClues(L, K, rng) {
+  const idx = [];
+  for (let i = 0; i < K; i++) idx.push(Math.round(i * (L - 1) / (K - 1)));
+  // Ara numaralara ±1 küçük kayma: aralık 2'nin altına düşmeyecek şekilde
+  for (let i = 1; i < K - 1; i++) {
+    const j = idx[i] + randInt(rng, -1, 1);
+    if (j - idx[i - 1] >= 2 && idx[i + 1] - j >= 2) idx[i] = j;
+  }
+  return idx;
+}
+
+/** Çözüm yolunun KULLANMADIĞI komşu hücre kenarları (duvar adayları) */
+function candidateWallEdges(N, solution) {
+  const used = new Set();
+  for (let i = 0; i + 1 < solution.length; i++) used.add(edgeKey(solution[i], solution[i + 1]));
+  const list = [];
+  for (let c = 0; c < N * N; c++) {
+    if (c % N < N - 1 && !used.has(edgeKey(c, c + 1))) list.push(edgeKey(c, c + 1));
+    if (c + N < N * N && !used.has(edgeKey(c, c + N))) list.push(edgeKey(c, c + N));
+  }
+  return list;
+}
+
+/** clueIdx (çözüm yolu üzerindeki indeksler) => her hücrenin numarası (0 = numara yok) */
+function refreshNumbers(puz) {
+  const L = puz.N * puz.N;
+  puz.clueIdx.sort((a, b) => a - b);
+  puz.numAt = new Int16Array(L);
+  puz.clueIdx.forEach((pi, rank) => { puz.numAt[puz.solution[pi]] = rank + 1; });
+  puz.K = puz.clueIdx.length;
+}
+
+/* ---------------------------------------------------------------------
+ * 1.5 ÇÖZÜCÜ
+ * Bulmacanın çözümlerini sayar (en fazla maxSolutions kadar).
+ * Kurallar: 1'den başla, numaraları sırayla al, K'ya en son gir,
+ * duvarlardan geçme, her hücreye tam bir kez uğra.
+ * Budamalar: (a) kalan her hücrenin en az 2 kullanılabilir komşusu olmalı
+ * (son hücre K için 1 yeter), (b) kalan hücreler baştan bağlı olmalı.
+ * nodeLimit aşılırsa aborted = true döner (sonuç kesin değildir).
+ * ------------------------------------------------------------------- */
+function solvePuzzle(puz, maxSolutions = 2, nodeLimit = 120000) {
+  const N = puz.N, L = N * N, numAt = puz.numAt, walls = puz.walls;
+  const adj = buildNeighbors(N).map((list, c) => list.filter(n => !walls.has(edgeKey(c, n))));
+  let start = -1, end = -1, K = 0;
+  for (let c = 0; c < L; c++) {
+    if (numAt[c] === 1) start = c;
+    if (numAt[c] > K) { K = numAt[c]; end = c; }
+  }
+  const visited = new Uint8Array(L);
+  const seen = new Uint8Array(L);
+  const queue = new Int16Array(L);
+  const path = [start];
+  const solutions = [];
+  let nodes = 0, aborted = false;
+
+  function prune(head) {
+    const remaining = L - path.length;
+    if (remaining === 0) return true;
+    for (let c = 0; c < L; c++) {
+      if (visited[c]) continue;
+      let d = 0;
+      for (const n of adj[c]) if (!visited[n] || n === head) d++;
+      if (c === end ? d < 1 : d < 2) return false;
+    }
+    seen.fill(0);
+    let qh = 0, qt = 0, reached = 0;
+    queue[qt++] = head; seen[head] = 1;
+    while (qh < qt) {
+      const c = queue[qh++];
+      for (const n of adj[c]) if (!visited[n] && !seen[n]) { seen[n] = 1; reached++; queue[qt++] = n; }
+    }
+    return reached === remaining;
+  }
+
+  function dfs(head, expect) {
+    if (path.length === L) {
+      if (head === end) solutions.push(path.slice());
+      return;
+    }
+    if (++nodes > nodeLimit) { aborted = true; return; }
+    for (const n of adj[head]) {
+      if (visited[n]) continue;
+      const v = numAt[n];
+      if (v && v !== expect) continue;               // numara sırası bozulmasın
+      if (n === end && path.length + 1 !== L) continue; // K en son girilmeli
+      visited[n] = 1; path.push(n);
+      if (prune(n)) dfs(n, v ? expect + 1 : expect);
+      visited[n] = 0; path.pop();
+      if (solutions.length >= maxSolutions || aborted) return;
+    }
+  }
+
+  if (start < 0 || end < 0) return { solutions, aborted: false };
+  visited[start] = 1;
+  if (L === 1) solutions.push([start]); else dfs(start, 2);
+  return { solutions, aborted };
+}
+
+/* ---------------------------------------------------------------------
+ * 1.6 TEK ÇÖZÜME İNDİRME
+ * Çözücü ikinci bir çözüm bulursa o alternatif yolu öldüren bir ipucu eklenir:
+ *  - duvar hakkı varsa: alternatifin ayrıldığı noktadaki kenara duvar
+ *    (bu kenar asıl çözümde hiç kullanılmaz, yani duvar çözüme değmez);
+ *  - yoksa: alternatifte sıranın bozulmasına yol açan yeni bir numara.
+ * Tek çözüm kalana kadar tekrarlanır.
+ * ------------------------------------------------------------------- */
+function addKillerClue(puz, alt) {
+  const sol = puz.solution, L = sol.length;
+  const altPos = new Int16Array(L);
+  alt.forEach((c, i) => { altPos[c] = i; });
+  const isClue = new Set(puz.clueIdx);
+  let d = 0;
+  while (d < L && alt[d] === sol[d]) d++;
+  // Ayrılma noktasına yakın adaylar önce
+  const cand = [];
+  for (let i = 1; i < L - 1; i++) if (!isClue.has(i)) cand.push(i);
+  cand.sort((a, b) => Math.abs(a - d) - Math.abs(b - d) || a - b);
+  const sorted = puz.clueIdx.slice().sort((a, b) => a - b);
+  for (const i of cand) {
+    // i'den önceki ve sonraki mevcut numaralar
+    let p = 0, q = L - 1;
+    for (const x of sorted) { if (x < i) p = x; else { q = x; break; } }
+    const ap = altPos[sol[p]], ai = altPos[sol[i]], aq = altPos[sol[q]];
+    if (!(ap < ai && ai < aq)) { puz.clueIdx.push(i); refreshNumbers(puz); return; }
+  }
+  // Tek numara yetmiyorsa ayrılma noktasına numara koy (bir sonraki turda daralır)
+  if (cand.length) { puz.clueIdx.push(cand[0]); refreshNumbers(puz); }
+}
+
+/** Numara aralıkları arasındaki en büyük boşluğun ortasına numara ekler */
+function addGapClue(puz) {
+  const s = puz.clueIdx.slice().sort((a, b) => a - b);
+  let best = -1, at = -1;
+  for (let i = 0; i + 1 < s.length; i++) {
+    const g = s[i + 1] - s[i];
+    if (g > best && g >= 2) { best = g; at = s[i] + Math.floor(g / 2); }
+  }
+  if (at > 0) { puz.clueIdx.push(at); refreshNumbers(puz); }
+}
+
+function makeUnique(puz, maxWalls) {
+  for (let iter = 0; iter < 80; iter++) {
+    const res = solvePuzzle(puz, 2);
+    if (res.aborted) { addGapClue(puz); continue; }      // çok geniş arama: bir numara daha ver
+    if (res.solutions.length <= 1) { puz.unique = true; return; }
+    const sol = puz.solution;
+    const alt = res.solutions.find(s => s.some((c, i) => c !== sol[i]));
+    if (puz.walls.size < maxWalls) {
+      let d = 0;
+      while (alt[d] === sol[d]) d++;
+      puz.walls.add(edgeKey(alt[d - 1], alt[d]));         // asıl çözümün kullanmadığı kenar
+    } else {
+      addKillerClue(puz, alt);
+    }
+  }
+  puz.unique = false; // yine de çözülebilir (asıl çözüm her zaman geçerli)
+}
+
+/* ---------------------------------------------------------------------
+ * 1.7 Bulmaca üretimi (hepsini birleştirir)
+ * ------------------------------------------------------------------- */
+function generatePuzzle(N, diff, seed) {
+  const rng = mulberry32(seed);
+  const L = N * N;
+  const solution = generateHamiltonPath(N, rng);
+  const clueIdx = placeClues(L, pickClueCount(N, diff, rng), rng);
+  const [wlo, whi] = WALL_RANGE[diff];
+  const walls = new Set(shuffle(rng, candidateWallEdges(N, solution)).slice(0, randInt(rng, wlo, whi)));
+  const puz = { N, diff, seed, solution, clueIdx, walls, numAt: null, K: 0, unique: false };
+  refreshNumbers(puz);
+  makeUnique(puz, whi);
+  return puz;
+}
+
+/* ---------------------------------------------------------------------
+ * 1.8 Günün bulmacası: yerel tarihten tohum ve sıra numarası
+ * ------------------------------------------------------------------- */
+const DAILY_EPOCH = Date.UTC(2026, 0, 1);  // Ayşegül'ün Zip'i #1 = 1 Ocak 2026
+function dateKeyOf(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function dailyInfo(d = new Date()) {
+  const key = dateKeyOf(d);
+  const num = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - DAILY_EPOCH) / 86400000) + 1;
+  return { key, num, seed: hashString('yolcu-' + key) };
+}
+</script>
+
+<!-- =====================================================================
+     BÖLÜM 2 — ARAYÜZ (çizim, girdi, süre, kayıt, paylaşım)
+     ===================================================================== -->
+<script id="ui">
+'use strict';
+(function () {
+  const S = 100;              // SVG'de bir hücrenin boyu (birim)
+  const PAD = 6;              // ızgara çevresindeki boşluk
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const DAILY_N = 6, DAILY_DIFF = 'orta';
+
+  const $ = id => document.getElementById(id);
+  const svg = $('board'), boardWrap = $('boardWrap');
+  const L_defs = $('defs'), L_cells = $('cellsLayer'), L_walls = $('wallsLayer'),
+        L_path = $('pathLayer'), L_hint = $('hintLayer'), L_nums = $('numsLayer'), L_head = $('headLayer');
+
+  /* ------------------ Kalıcı kayıt (localStorage, try/catch) ------------------ */
+  const Store = {
+    KEY: 'yolcu:v1',
+    data: { best: {}, daily: {}, prefs: {} },
+    load() {
+      try {
+        const raw = localStorage.getItem(this.KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          this.data.best = d.best || {}; this.data.daily = d.daily || {}; this.data.prefs = d.prefs || {};
+        }
+      } catch (e) { /* erişilemiyorsa bellekte devam */ }
+    },
+    save() {
+      try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { /* yoksay */ }
+    }
+  };
+  Store.load();
+
+  /* ------------------ Oyun durumu ------------------ */
+  const state = {
+    mode: 'free',
+    size: [5, 6, 7].includes(Store.data.prefs.size) ? Store.data.prefs.size : 6,
+    diff: WALL_RANGE[Store.data.prefs.diff] ? Store.data.prefs.diff : 'orta',
+    puz: null,
+    daily: null,              // { key, num, seed } günlük moddaysa
+    path: [],
+    history: [],
+    hints: 0,
+    won: false,
+    // süre
+    running: false, t0: 0, accum: 0, pausedByHide: false
+  };
+  let cellEls = [], numEls = [];
+  let hintTimer = 0, msgTimer = 0, toastTimer = 0;
+
+  /* ------------------ Yardımcılar ------------------ */
+  const last = a => a[a.length - 1];
+  const center = c => [((c % state.puz.N) + 0.5) * S, (Math.floor(c / state.puz.N) + 0.5) * S];
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function fmt(ms) {
+    const s = Math.floor(ms / 1000);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  const bestKey = () => `${state.puz.N}x${state.puz.N}-${state.puz.diff}`;
+
+  // Yol rengi: ilerlemeye göre turuncudan pembeye
+  const C1 = [255, 138, 61], C2 = [255, 61, 139];
+  function colorAt(i) {
+    const L = state.puz.N * state.puz.N;
+    const t = L > 1 ? i / (L - 1) : 0;
+    const m = C1.map((v, k) => Math.round(v + (C2[k] - v) * t));
+    return `rgb(${m[0]},${m[1]},${m[2]})`;
+  }
+
+  /* ------------------ Süre sayacı ------------------ */
+  function elapsed() { return state.accum + (state.running ? performance.now() - state.t0 : 0); }
+  function startTimer() {
+    if (state.running || state.won) return;
+    state.running = true; state.t0 = performance.now();
+  }
+  function pauseTimer() {
+    if (!state.running) return;
+    state.accum += performance.now() - state.t0; state.running = false;
+  }
+  function resetTimer() { state.running = false; state.accum = 0; state.pausedByHide = false; }
+  setInterval(() => { $('timer').textContent = fmt(elapsed()); }, 200);
+  // Sekme arka plandayken süre durur
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (state.running) { pauseTimer(); state.pausedByHide = true; } }
+    else if (state.pausedByHide) { state.pausedByHide = false; startTimer(); }
+  });
+
+  /* ------------------ Mesajlar ------------------ */
+  function say(text, isErr) {
+    const m = $('msg');
+    m.textContent = text; m.classList.toggle('err', !!isErr);
+    clearTimeout(msgTimer);
+    if (text) msgTimer = setTimeout(() => { m.textContent = ''; m.classList.remove('err'); }, 2600);
+  }
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  /** Hatalı hareket: tahta hafifçe titrer, (destekleniyorsa) telefon titreşir */
+  function reject(reason) {
+    boardWrap.classList.remove('shake');
+    void boardWrap.offsetWidth;            // animasyonu yeniden başlat
+    boardWrap.classList.add('shake');
+    if (navigator.vibrate) { try { navigator.vibrate(25); } catch (e) {} }
+    if (reason) say(reason, true);
+  }
+  boardWrap.addEventListener('animationend', () => boardWrap.classList.remove('shake'));
+
+  /* ------------------ Yeni bulmaca ------------------ */
+  function newPuzzle() {
+    let N, diff, seed;
+    if (state.mode === 'daily') {
+      state.daily = dailyInfo();
+      N = DAILY_N; diff = DAILY_DIFF; seed = state.daily.seed;
+    } else {
+      state.daily = null;
+      N = state.size; diff = state.diff;
+      seed = (Math.random() * 4294967296) >>> 0;
+    }
+    state.puz = generatePuzzle(N, diff, seed);
+    state.path = []; state.history = []; state.hints = 0; state.won = false;
+    resetTimer();
+    $('timer').classList.remove('done');
+    $('winCard').classList.remove('show');
+    svg.classList.remove('won');
+    say('');
+    buildBoard();
+    render();
+    updateInfo();
+    // Bugünün bulmacası daha önce çözüldüyse bildir
+    if (state.daily && Store.data.daily[state.daily.key]) {
+      const rec = Store.data.daily[state.daily.key];
+      say(`Bugünkü bulmacayı ${fmt(rec.ms)} sürede çözmüştün. İstersen yeniden oyna!`);
+    }
+  }
+
+  /* ------------------ Statik çizim: hücreler, duvarlar, numaralar ------------------ */
+  function buildBoard() {
+    const { N, walls, numAt } = state.puz;
+    const W = N * S;
+    svg.setAttribute('viewBox', `${-PAD} ${-PAD} ${W + 2 * PAD} ${W + 2 * PAD}`);
+    const bg = $('boardBg');
+    bg.setAttribute('x', -PAD); bg.setAttribute('y', -PAD);
+    bg.setAttribute('width', W + 2 * PAD); bg.setAttribute('height', W + 2 * PAD);
+    bg.setAttribute('rx', 22);
+    [L_defs, L_cells, L_walls, L_path, L_hint, L_nums, L_head].forEach(g => { g.textContent = ''; });
+
+    cellEls = [];
+    for (let c = 0; c < N * N; c++) {
+      const x = (c % N) * S, y = Math.floor(c / N) * S;
+      cellEls.push(el('rect', { class: 'cell', x: x + 4, y: y + 4, width: S - 8, height: S - 8, rx: 16 }, L_cells));
+    }
+    // Duvarlar: iki hücre arasındaki kenarda kalın koyu çizgi
+    walls.forEach(k => {
+      const a = Math.floor(k / 100), b = k % 100;
+      const ra = Math.floor(a / N), ca = a % N;
+      if (b === a + 1) {             // yatay komşular => dikey duvar
+        const x = (ca + 1) * S;
+        el('line', { class: 'wall', x1: x, y1: ra * S + 4, x2: x, y2: (ra + 1) * S - 4 }, L_walls);
+      } else {                       // dikey komşular => yatay duvar
+        const y = (ra + 1) * S;
+        el('line', { class: 'wall', x1: ca * S + 4, y1: y, x2: (ca + 1) * S - 4, y2: y }, L_walls);
+      }
+    });
+    // Numaralar: siyah daire, beyaz yazı
+    numEls = new Array(N * N).fill(null);
+    for (let c = 0; c < N * N; c++) {
+      if (!numAt[c]) continue;
+      const [cx, cy] = center(c);
+      const g = el('g', { class: 'num' }, L_nums);
+      el('circle', { class: 'num-ring', cx, cy, r: 37 }, g);
+      el('circle', { class: 'num-dot', cx, cy, r: 30 }, g);
+      const t = el('text', { class: 'num-txt', x: cx, y: cy + 1 }, g);
+      t.textContent = numAt[c];
+      if (numAt[c] >= 10) t.style.fontSize = '29px';
+      numEls[c] = g;
+    }
+  }
+
+  /* ------------------ Dinamik çizim: yol, ziyaret edilen hücreler, uç noktası ------------------ */
+  function nextExpected() {
+    let m = 0;
+    for (const c of state.path) if (state.puz.numAt[c] > m) m = state.puz.numAt[c];
+    return m + 1;
+  }
+
+  function render() {
+    const { N, numAt, K } = state.puz;
+    const path = state.path;
+    const onPath = new Uint8Array(N * N);
+    path.forEach(c => { onPath[c] = 1; });
+    cellEls.forEach((r, c) => r.classList.toggle('on', !!onPath[c]));
+
+    // Yol: her parça kendi doğrusal gradyanıyla => ilerledikçe turuncudan pembeye akar
+    L_defs.textContent = ''; L_path.textContent = ''; L_head.textContent = '';
+    const SW = 32;
+    if (path.length === 1) {
+      const [x, y] = center(path[0]);
+      el('circle', { cx: x, cy: y, r: SW / 2, fill: colorAt(0) }, L_path);
+    }
+    for (let i = 0; i + 1 < path.length; i++) {
+      const [x1, y1] = center(path[i]), [x2, y2] = center(path[i + 1]);
+      const gid = 'seg' + i;
+      const lg = el('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1, y1, x2, y2 }, L_defs);
+      el('stop', { offset: '0', 'stop-color': colorAt(i) }, lg);
+      el('stop', { offset: '1', 'stop-color': colorAt(i + 1) }, lg);
+      el('line', { x1, y1, x2, y2, stroke: `url(#${gid})`, 'stroke-width': SW, 'stroke-linecap': 'round' }, L_path);
+    }
+
+    // Numara durumları: geçilenler halkalı, sıradaki nabız gibi atar
+    const expect = nextExpected();
+    for (let c = 0; c < N * N; c++) {
+      const g = numEls[c];
+      if (!g) continue;
+      g.classList.toggle('passed', !!onPath[c] && !state.won);
+      g.classList.toggle('next', !state.won && numAt[c] === expect && (path.length > 0 || numAt[c] === 1));
+    }
+    // Uç noktası işareti
+    if (path.length && !state.won) {
+      const h = last(path);
+      if (!numAt[h]) { const [x, y] = center(h); el('circle', { class: 'head-dot', cx: x, cy: y, r: 9 }, L_head); }
+    }
+
+    $('undoBtn').disabled = state.won || state.history.length === 0;
+    $('clearBtn').disabled = state.won || path.length === 0;
+    $('hintBtn').disabled = state.won;
+    $('infoRight').textContent = `Dolu: ${path.length}/${N * N}`;
+  }
+
+  function updateInfo() {
+    const { N, diff } = state.puz;
+    const label = `${N}×${N} · ${DIFF_NAMES[diff]}`;
+    $('infoLeft').textContent = state.daily ? `Günün Bulmacası #${state.daily.num} · ${label}` : label;
+    const best = Store.data.best[bestKey()];
+    $('infoLeft').textContent += best ? ` · En iyi: ${fmt(best)}` : '';
+    // Sekme / ayar butonlarının görünümü
+    document.querySelectorAll('#modeTabs button').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+    document.querySelectorAll('#sizeSeg button').forEach(b => b.classList.toggle('active', +b.dataset.size === state.size));
+    document.querySelectorAll('#diffSeg button').forEach(b => b.classList.toggle('active', b.dataset.diff === state.diff));
+    $('settings').classList.toggle('locked', state.mode === 'daily');
+  }
+
+  /* ------------------ Yol düzenleme ------------------ */
+  function pushHistory() {
+    state.history.push(state.path.slice());
+    if (state.history.length > 600) state.history.shift();
+  }
+  function clearHint() { clearTimeout(hintTimer); L_hint.textContent = ''; }
+
+  /** Yolun ucundan nc hücresine geçilebilir mi? Geçilemiyorsa nedeni döner. */
+  function canExtend(nc) {
+    const { N, numAt, K, walls } = state.puz;
+    const path = state.path, head = last(path);
+    if (!areNeighbors(N, head, nc)) return { ok: false, reason: 'Yalnızca yatay ya da dikey komşuya gidebilirsin.' };
+    if (path.includes(nc)) return { ok: false, reason: 'Bu hücreden zaten geçtin.' };
+    if (walls.has(edgeKey(head, nc))) return { ok: false, reason: 'Duvardan geçemezsin.' };
+    const v = numAt[nc], expect = nextExpected();
+    if (v && v !== expect) return { ok: false, reason: `Sırayla gitmelisin: önce ${expect} numarası.` };
+    if (v === K && path.length + 1 !== N * N) {
+      return { ok: false, reason: `${K} son durak: önce kalan ${N * N - path.length - 1} hücreyi doldur.` };
+    }
+    return { ok: true };
+  }
+
+  /** Sürüklerken uçtan hedef hücreye doğru adım adım ilerler (hızlı sürüklemede atlanan hücreler de işlenir) */
+  function moveToward(target) {
+    const N = state.puz.N;
+    const tr = Math.floor(target / N), tc = target % N;
+    let failReason = null, failCell = -1, changed = false;
+    for (let guard = 0; guard < N * N * 2; guard++) {
+      const path = state.path, head = last(path);
+      if (head === target) break;
+      const hr = Math.floor(head / N), hc = head % N, dr = tr - hr, dc = tc - hc;
+      const steps = [];
+      const vStep = dr ? head + Math.sign(dr) * N : -1, hStep = dc ? head + Math.sign(dc) : -1;
+      if (Math.abs(dr) >= Math.abs(dc)) { if (vStep >= 0) steps.push(vStep); if (hStep >= 0) steps.push(hStep); }
+      else { if (hStep >= 0) steps.push(hStep); if (vStep >= 0) steps.push(vStep); }
+      let moved = false;
+      for (const nc of steps) {
+        if (path.length >= 2 && nc === path[path.length - 2]) {   // geri dönüş => son adımı sil
+          pushHistory(); path.pop(); moved = true; break;
+        }
+        const r = canExtend(nc);
+        if (r.ok) { pushHistory(); path.push(nc); moved = true; break; }
+        if (!failReason) { failReason = r.reason; failCell = nc; }
+      }
+      if (!moved) break;
+      changed = true; failReason = null;
+    }
+    if (changed) { clearHint(); render(); checkWin(); }
+    if (failReason && drag && drag.lastRejected !== failCell) {
+      drag.lastRejected = failCell;
+      reject(failReason);
+    }
+  }
+
+  function checkWin() {
+    // canExtend sayesinde yol tüm hücreleri doldurduğunda zaten K'da biter
+    const L = state.puz.N * state.puz.N;
+    if (state.path.length === L && state.puz.numAt[last(state.path)] === state.puz.K) win();
+  }
+
+  /* ------------------ İşaretçi (fare + dokunmatik) ------------------ */
+  let drag = null;
+  function cellFromEvent(e) {
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const m = svg.getScreenCTM();
+    if (!m) return -1;
+    const p = pt.matrixTransform(m.inverse());
+    const N = state.puz.N;
+    const col = Math.floor(p.x / S), row = Math.floor(p.y / S);
+    if (col < 0 || row < 0 || col >= N || row >= N) return -1;
+    return row * N + col;
+  }
+
+  svg.addEventListener('pointerdown', e => {
+    if (!state.puz || state.won) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    const c = cellFromEvent(e);
+    if (c < 0) return;
+    const path = state.path;
+    if (path.length === 0) {
+      if (state.puz.numAt[c] !== 1) { reject('Yol 1 numaradan başlamalı.'); return; }
+      pushHistory(); path.push(c); startTimer();
+    } else {
+      const i = path.indexOf(c);
+      if (i === path.length - 1) { /* uçtan devam */ }
+      else if (i >= 0) { pushHistory(); state.path = path.slice(0, i + 1); }   // ortaya dokunuldu => kısalt
+      else if (areNeighbors(state.puz.N, last(path), c)) {
+        const r = canExtend(c);
+        if (!r.ok) { reject(r.reason); return; }
+        pushHistory(); path.push(c);
+      } else { reject('Yolun ucundan devam etmelisin.'); return; }
+      startTimer();
+    }
+    clearHint(); render(); checkWin();
+    if (state.won) return;
+    drag = { id: e.pointerId, lastRejected: -1 };
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id || state.won) return;
+    e.preventDefault();
+    const c = cellFromEvent(e);
+    if (c >= 0) moveToward(c);
+  });
+  const endDrag = e => { if (drag && e.pointerId === drag.id) drag = null; };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+  // iOS'ta tahtada kaydırma/yakınlaştırmayı tamamen engelle
+  boardWrap.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+  /* ------------------ Butonlar ------------------ */
+  function undo() {
+    if (state.won) return;
+    if (!state.history.length) { say('Geri alınacak adım yok.'); return; }
+    state.path = state.history.pop();
+    clearHint(); render();
+  }
+  function clearPath() {
+    if (state.won || !state.path.length) return;
+    pushHistory(); state.path = [];
+    clearHint(); render();
+  }
+  /** İpucu: doğru çözümün sıradaki adımını gösterir. Yol çözümden saptıysa önce saptığı yere kadar geri alır. */
+  function hint() {
+    if (state.won) return;
+    const sol = state.puz.solution;
+    let k = 0;
+    while (k < state.path.length && state.path[k] === sol[k]) k++;
+    if (k < state.path.length) {
+      pushHistory(); state.path = state.path.slice(0, k);
+      say('Yolun çözümden sapmıştı; doğru kısma kadar geri aldım.');
+    } else {
+      say(state.path.length ? 'Sıradaki doğru adım işaretlendi.' : 'Buradan başla: 1 numara.');
+    }
+    state.hints++;
+    startTimer();
+    render();
+    clearHint();
+    const target = sol[state.path.length];
+    const [tx, ty] = center(target);
+    if (state.path.length) {
+      const [hx, hy] = center(last(state.path));
+      el('line', { class: 'hint-line', x1: hx, y1: hy, x2: tx, y2: ty }, L_hint);
+    }
+    el('circle', { class: 'hint-ring', cx: tx, cy: ty, r: 40 }, L_hint);
+    hintTimer = setTimeout(clearHint, 2600);
+  }
+
+  $('undoBtn').addEventListener('click', undo);
+  $('clearBtn').addEventListener('click', clearPath);
+  $('hintBtn').addEventListener('click', hint);
+  $('newBtn').addEventListener('click', () => {
+    if (state.mode === 'daily') state.mode = 'free';   // günlükten çıkıp serbest moda geç
+    newPuzzle();
+  });
+  $('againBtn').addEventListener('click', () => { state.mode = 'free'; newPuzzle(); });
+  $('shareBtn').addEventListener('click', share);
+
+  document.querySelectorAll('#modeTabs button').forEach(b => b.addEventListener('click', () => {
+    if (state.mode === b.dataset.mode && state.puz) return;
+    state.mode = b.dataset.mode; newPuzzle();
+  }));
+  document.querySelectorAll('#sizeSeg button').forEach(b => b.addEventListener('click', () => {
+    state.size = +b.dataset.size; Store.data.prefs.size = state.size; Store.save(); newPuzzle();
+  }));
+  document.querySelectorAll('#diffSeg button').forEach(b => b.addEventListener('click', () => {
+    state.diff = b.dataset.diff; Store.data.prefs.diff = state.diff; Store.save(); newPuzzle();
+  }));
+
+  // Klavye kısayolları (masaüstü): Ctrl/Cmd+Z geri al, H ipucu, N yeni
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea')) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+    else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'h') hint();
+    else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'n') $('newBtn').click();
+  });
+
+  /* ------------------ Kazanma ------------------ */
+  function win() {
+    pauseTimer();
+    state.won = true; drag = null;
+    const ms = elapsed();
+    $('timer').textContent = fmt(ms);
+    $('timer').classList.add('done');
+    clearHint();
+    render();
+
+    // Hücreler yol sırasıyla zıplar
+    state.path.forEach((c, i) => { cellEls[c].style.animationDelay = (i * 22) + 'ms'; });
+    svg.classList.add('won');
+    confetti();
+
+    const secs = Math.max(1, Math.round(ms / 1000));
+    $('winTitle').textContent = `${secs} saniyede çözdün!` + (secs >= 60 ? ` (${fmt(ms)})` : '');
+    let sub = '';
+    if (state.hints === 0) {
+      const k = bestKey(), prev = Store.data.best[k];
+      if (!prev || ms < prev) {
+        Store.data.best[k] = Math.round(ms);
+        sub = prev ? `Yeni rekor! Önceki en iyi: ${fmt(prev)}` : 'İlk rekorun kaydedildi.';
+      } else sub = `En iyi süren: ${fmt(prev)}`;
+    } else {
+      sub = `${state.hints} ipucu kullandın, bu yüzden rekora sayılmadı.`;
+    }
+    if (state.daily) {
+      const prev = Store.data.daily[state.daily.key];
+      if (!prev || ms < prev.ms) Store.data.daily[state.daily.key] = { ms: Math.round(ms), hints: state.hints };
+      sub += ' Sonucunu paylaşabilirsin.';
+    }
+    Store.save();
+    $('winSub').textContent = sub;
+    $('shareBtn').hidden = !state.daily;
+    $('againBtn').textContent = state.daily ? 'Serbest moda geç' : 'Yeni Bulmaca';
+    $('winCard').classList.add('show');
+    updateInfo();
+    say('');
+  }
+
+  function confetti() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = $('confetti');
+    const colors = ['#ff8a3d', '#ff3d8b', '#ffd23d', '#6c5cff', '#2fd3a7', '#1f1d24'];
+    for (let i = 0; i < 90; i++) {
+      const p = document.createElement('i');
+      p.className = 'cf';
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+      p.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+      p.style.animationDelay = (Math.random() * 0.35) + 's';
+      if (Math.random() < 0.4) { p.style.width = '8px'; p.style.height = '8px'; p.style.borderRadius = '50%'; }
+      box.appendChild(p);
+    }
+    setTimeout(() => { box.textContent = ''; }, 3600);
+  }
+
+  /* ------------------ Paylaş (yalnızca Günün Bulmacası) ------------------ */
+  function share() {
+    if (!state.daily) return;
+    const rec = Store.data.daily[state.daily.key];
+    if (!rec) { say('Önce bugünkü bulmacayı çöz.'); return; }
+    let text = `Ayşegül'ün Zip'i #${state.daily.num} — ${fmt(rec.ms)} ⚡`;
+    if (rec.hints) text += ` · 💡${rec.hints}`;
+    copyText(text).then(ok => toast(ok ? 'Panoya kopyalandı!' : text));
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => true, () => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  /* ------------------ Başlat ------------------ */
+  // İlk ziyarette "Nasıl oynanır?" açık gelsin
+  if (!Store.data.prefs.seenHowto) {
+    $('howto').open = true;
+    Store.data.prefs.seenHowto = true; Store.save();
+  }
+  newPuzzle();
+
+  // Testler ve hata ayıklama için okunabilir durum
+  window.__yolcu = { state, newPuzzle };
+})();
+</script>
+</body>
+</html>
