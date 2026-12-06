@@ -236,7 +236,7 @@ body.touch #lights{top:19%}
   <button class="btn ghost" id="bSettings">Ayarlar</button>
   <canvas id="trackPrev" width="460" height="230"></canvas>
   <div class="rec" id="records"></div>
-  <div id="ver">Sürüm 16</div>
+  <div id="ver">Sürüm 17</div>
 </div>
 
 <div id="settings" class="screen hidden"><div class="panel">
@@ -386,11 +386,11 @@ const RACE = {
 };
 const ASSIST_AI = { corner:0.97, brakeUse:0.78 };     // fren yardımı ve ideal çizgi için referans sürüş
 // Kırmızı bayrak: sert kaza eşikleri (m/s), yarış başına azami sayı, start sonrası koruma süresi (sn), durma süresi (sn)
-const FLAG = { wallImpact:20, carImpact:15, maxPerRace:2, minGap:25, stopTime:4.5 };
+const FLAG = { wallImpact:20, carImpact:15, maxPerRace:1, minGap:25, stopTime:4.5 };
 
 const AI_CFG = {
-  // Başlangıç sırasına (1..20) göre yetenek: 1. belirgin en güçlü, sonra düzgün azalan eğri.
-  skill(pos){ return pos===1 ? 1 : 0.90 - 0.62*Math.pow((pos-2)/18,0.85); },
+  // Başlangıç sırasına (1..20) göre yetenek: 1. belirgin en güçlü; geri kalanların hepsi iyi birer pilot (0,92 → 0,70), fark küçük.
+  skill(pos){ return pos===1 ? 1 : 0.92 - 0.22*Math.pow((pos-2)/18,0.85); },
   // [yetenek 0 değeri, yetenek 1 değeri]
   params: {
     topSpeed:   [0.935, 1.000],  // maksimum hız çarpanı
@@ -2293,8 +2293,12 @@ function updateHud(v,dt){
 // İzleyici modu: yarış dışı kalan oyuncu, yarışan diğer oyuncuyu (yoksa lideri) TV kamerasından izler
 function updateWatch(v){
   if(!v.car||!v.car.out){ v.watch=null; return; }
-  let t=R.players.find(p=>p!==v.car&&!p.out&&!p.finished)||R.order.find(c=>!c.out&&!c.gone&&!c.finished)||null;
-  if(t!==v.watch){ v.watch=t; if(t){ v.mode=2; msgFor(v.car,'Yarış dışı · izlenen: '+t.name,6); } }
+  const run=R.order.filter(c=>!c.out&&!c.gone&&!c.finished),I=INPUT[v.car.human],dir=I.steer>0.5?1:(I.steer<-0.5?-1:0);
+  let t=v.watch&&run.includes(v.watch)?v.watch:null;
+  if(!t){ t=R.players.find(p=>p!==v.car&&!p.out&&!p.finished)||run[0]||null; if(t&&!v.spec){ v.spec=true; v.mode=2; } }
+  else if(dir&&dir!==v.wDir&&run.length>1){ const k=run.indexOf(t); t=run[(k+dir+run.length)%run.length]; }      // direksiyon tuşlarıyla önceki / sonraki pilota geç
+  v.wDir=dir;
+  if(t!==v.watch){ v.watch=t; if(t) msgFor(v.car,'İzlenen: '+t.rank+'. '+t.name+' · sol/sağ ile değiştir',5); }
 }
 function placeCamera(v,dt){
   const c=v.watch||v.car,cam=v.cam,ch=Math.cos(c.h),sh=Math.sin(c.h);
