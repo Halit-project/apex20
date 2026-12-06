@@ -4042,9 +4042,9 @@ function roomQuick(){            // uygun oda varsa katıl, yoksa herkese açık
     if(r){ $('onCode').value=r.code; netJoin(); } else { NET.pub=true; netHost(); } });
 }
 function roomTick(){
-  if(typeof document==='undefined'||document.hidden) return; const now=Date.now();
+  if(typeof document==='undefined') return; const now=Date.now();      // oda ilanı sekme arkadayken de yenilenir; liste yalnız ekran açıkken çekilir
   if(NET.role==='host'&&NET.pub&&NET.ready&&NET.phase==='lobby'&&(now-ROOMS.lastPub>25000||ROOMS.lastN!==NET.players.length)) roomPublish(false);
-  if(!NET.role&&!$('online').classList.contains('hidden')&&now-ROOMS.lastGet>8000) roomsFetch();
+  if(!document.hidden&&!NET.role&&!$('online').classList.contains('hidden')&&now-ROOMS.lastGet>8000) roomsFetch();
 }
 function netBindUI(){
   $('bHost').addEventListener('click',()=>netHost());
