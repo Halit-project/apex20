@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://0.peerjs.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://nos.lol" crossorigin>
 <link rel="canonical" href="https://halit-project.github.io/apex20/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Apex 20">
@@ -206,6 +207,7 @@ body.touch .h-radio{top:74px;right:8px;font-size:12px;max-width:58vw}
 .bd-r b{font-weight:800}
 .bd-r small{color:var(--dim);font-size:10.5px;text-align:right}
 .bd-r.me{background:rgba(255,90,31,.28);outline:1px solid var(--acc)}
+.bd-f+.txt{width:100%;margin-top:8px;padding:6px 8px;font-size:12px}
 .bd-e,.bd-f{color:var(--dim);font-size:11px;text-align:center;padding:5px 2px 0}
 #segLang{position:absolute;right:12px;top:10px;margin:0}
 #segLang button{padding:6px 12px;min-width:0;font-size:12px}
@@ -300,7 +302,7 @@ body.touch #lights{top:19%}
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
   <div id="board"></div>
-  <div id="ver">Sürüm 26</div>
+  <div id="ver">Sürüm 27</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -689,7 +691,7 @@ const SAVE_KEY='apex20_kayit';
 // Oyuncu adı ve ağdan gelen metinler: yalnızca harf, rakam, boşluk ve birkaç işaret (HTML'e güvenle yazılabilsin)
 const cleanText=(v,n)=>String(v==null?'':v).replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû .,:;·+%()\/!?\-—]/g,'').slice(0,n||80);
 const cleanName=v=>cleanText(v,10).replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü _\-]/g,'').trim();
-const save={ bestLap:null, bestPos:null, rec:{}, track:0, vol:0.7, gfx:'orta', laps:5, diff:'normal', tyre:1, quali:true, tc:true, abs:true, line:false, bAssist:false, formation:false, weather:'kuru', season:null, lang:'tr', seenHow:false, seenSetup:false, name:'', radioVoice:true, board:{} };
+const save={ bestLap:null, bestPos:null, rec:{}, track:0, vol:0.7, gfx:'orta', laps:5, diff:'normal', tyre:1, quali:true, tc:true, abs:true, line:false, bAssist:false, formation:false, weather:'kuru', season:null, lang:'tr', seenHow:false, seenSetup:false, name:'', radioVoice:true, board:{}, nkey:'' };
 function loadSave(){
   try{
     const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
@@ -708,7 +710,8 @@ function loadSave(){
       const q=s.season;
       if(q&&typeof q==='object'&&Array.isArray(q.pts)&&q.pts.length===20&&q.pts.every(n=>typeof n==='number'&&n>=0)) save.season={race:clamp(q.race|0,0,TRACKS.length),pts:q.pts.slice(),team:clamp(q.team|0,0,9)};
       if(Number.isInteger(s.track)&&TRACKS[s.track]) save.track=s.track;
-      if(s.board&&typeof s.board==='object') for(const t of TRACKS){ const L=s.board[t.id]; if(Array.isArray(L)) save.board[t.id]=L.filter(e=>e&&typeof e.t==='number'&&e.t>5&&e.t<3600).slice(0,30).map(e=>({t:e.t,n:cleanText(e.n,14)||'?',c:(e.c|0)&0xffffff,me:!!e.me})); }
+      if(s.board&&typeof s.board==='object') for(const t of TRACKS){ const L=s.board[t.id]; if(Array.isArray(L)) save.board[t.id]=L.filter(e=>e&&e.me&&typeof e.t==='number'&&e.t>5&&e.t<3600).slice(0,1).map(e=>({t:e.t,n:'',c:(e.c|0)&0xffffff,me:true})); }      // yalnızca oyuncunun kendi süresi saklanır
+      if(typeof s.nkey==='string'&&/^[0-9a-f]{64}$/.test(s.nkey)) save.nkey=s.nkey;
       if(s.rec&&typeof s.rec==='object'){
         for(const t of TRACKS){ const r=s.rec[t.id]; if(r&&typeof r==='object') save.rec[t.id]={lap:(typeof r.lap==='number'&&r.lap>0)?r.lap:null,pos:(typeof r.pos==='number'&&r.pos>=1)?r.pos:null}; }
       } else if(save.bestLap||save.bestPos) save.rec[TRACKS[0].id]={lap:save.bestLap,pos:save.bestPos};      // eski kayıt → ilk pist
@@ -1753,7 +1756,7 @@ function endQuali(){
   const rows=R.cars.map(c=>c===pl?{c,t:Q.time==null?1e9:Q.time}:{c,t:c.qTime!=null?c.qTime:lapEst(c)*RACE.qualiCal});
   rows.sort((a,b)=>a.t-b.t);
   R.gridNext=rows.map(r=>r.c.drv); R.qualiRows=rows; R.state='results';
-  { const tid=TRACKS[save.track].id; for(const r of rows) if(r.t<1e8) boardAdd(tid,r.t,r.c===pl?(save.name||'SEN'):r.c.name,r.c.team.c1,r.c===pl); storeSave(); }
+  if(Q.time!=null){ boardAdd(TRACKS[save.track].id,Q.time,pl.team.c1); storeSave(); }
   showQualiResults();
 }
 
@@ -2950,10 +2953,12 @@ const EN_PHRASES=[
   ["Çevrim İçi Yarış","Online Race"],
   ["Adın","Your name"],
   ["Adını yaz","Type your name"],
+  ["Tüm oyuncuların en hızlı turları","Fastest laps of all players"],
+  ["Sıralama yükleniyor…","Loading rankings…"],
+  ["Çevrim içi tabloya ulaşılamadı · yalnızca kendi süren","Online board unreachable · showing only your time"],
+  ["Henüz tur yok · ilk rekoru sen kır","No laps yet · set the first record"],
+  ["Tabloda görünecek adın","Your name on the board"],
   ["PİST REKORLARI","TRACK RECORDS"],
-  ["Henüz tur yok · bu pisti seçip bir yarış at","No laps yet · select this track and run a race"],
-  ["Senin turun yok · ilk hedef: ","No lap of yours yet · first target: "],
-  ["Bu cihazdaki en hızlı turlar","Fastest laps on this device"],
   ["KAPALI PARK","PARC FERMÉ"],
   [" · aracın garajda"," · your car is in the garage"],
   ["YARIŞ DIŞI","RETIRED"],
@@ -3279,36 +3284,63 @@ function openSetup(from){ if(!save.seenSetup){ save.seenSetup=true; storeSave();
 function closeSetup(){ show('setup',false); show(setupFrom,true); updateSetupSum(); if(setupFrom==='online') netLobbyRender(); }
 function openHow(){ show('menu',false); show('howto',true); }
 function closeHow(){ show('howto',false); show('menu',true); if(!save.seenHow){ save.seenHow=true; storeSave(); } }
-/* ----- pist rekorları: bu cihazda atılan en hızlı turlar (rakip pilotlar dâhil), pist başına ----- */
-const BOARD={ show:10, keep:30, view:-1 };
-// Bir pilotun turunu tabloya işler: pilot başına yalnızca en iyi süresi tutulur. Yeni kişisel rekorsa true döner
-function boardAdd(tid,t,name,color,me){
-  if(!(t>5&&t<3600)) return false; const L=save.board[tid]||(save.board[tid]=[]),k=L.findIndex(e=>e.n===name&&e.me===!!me);
-  if(k>=0){ if(L[k].t<=t) return false; L.splice(k,1); }
-  L.push({t:Math.round(t*1000)/1000,n:name,c:color|0,me:!!me}); L.sort((a,b)=>a.t-b.t); if(L.length>BOARD.keep) L.length=BOARD.keep; return true;
+/* ----- pist rekorları: oyunu oynayan gerçek oyuncuların en hızlı turları (rakip pilotlar yok) -----
+   Ortak tablo, hesap gerektirmeyen açık Nostr aktarıcılarında tutulur: her oyuncu, cihazında üretilen bir anahtarla
+   pist başına tek kayıt yayımlar (yeni rekor eskisinin yerine geçer). Bağlantı yoksa yalnızca kendi süren görünür. */
+const BOARD={ show:10, view:-1, remote:{}, pk:'', lib:null, pool:null, busy:{},
+  url:'https://cdn.jsdelivr.net/npm/nostr-tools@2.7.2/+esm',
+  relays:['wss://nos.lol','wss://relay.primal.net','wss://nostr.mom','wss://relay.damus.io'],
+  kind:30078, tag:'apex20-rekor-v1-', maxWait:3500, ttl:45000, minSpeed:95 };      // minSpeed: tur ortalaması bundan (m/s) hızlıysa süre geçersiz sayılır
+const hexOf=u=>Array.from(u,b=>b.toString(16).padStart(2,'0')).join(''),bytesOf=h=>new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16)));
+const boardOnline=()=>typeof location!=='undefined'&&typeof WebSocket!=='undefined'&&!window.__ApexNoBoard;
+function boardLib(){
+  if(BOARD.lib) return BOARD.lib;
+  return BOARD.lib=import(BOARD.url).then(N=>{ if(!/^[0-9a-f]{64}$/.test(save.nkey||'')){ save.nkey=hexOf(N.generateSecretKey()); storeSave(); }
+    BOARD.pk=N.getPublicKey(bytesOf(save.nkey)); BOARD.pool=new N.SimplePool(); return N; }).catch(e=>{ BOARD.lib=null; throw e; });
 }
-// Yarış / sıralama sonunda tüm pilotların en iyi turları eklenir (ıslak zeminde atılanlar da; zaten yavaştırlar)
+const myBest=tid=>(save.board[tid]||[]).find(e=>e.me)||null;
+// Oyuncunun turunu işler; yeni kişisel rekorsa ortak tabloya da yayımlar
+function boardAdd(tid,t,color){
+  if(!(t>5&&t<3600)) return false; const cur=myBest(tid); if(cur&&cur.t<=t) return false;
+  save.board[tid]=[{t:Math.round(t*1000)/1000,n:save.name||'',c:color|0,me:true}]; boardPublish(tid); return true;
+}
 function boardFromRace(){
-  if(R.mode==='demo') return; const tid=TRACKS[save.track].id,mine=LP();
-  for(const c of R.cars){ if(c.isSC||!(c.bestLap<1e9)) continue; const me=mine.includes(c); boardAdd(tid,c.bestLap,me?(save.name||'SEN'):(c.human>=0?c.name:c.name),c.team.c1,me); }
+  if(R.mode==='demo') return; const tid=TRACKS[save.track].id;
+  for(const c of LP()) if(c&&c.bestLap<1e9) boardAdd(tid,c.bestLap,c.team.c1);
 }
-// İlk açılışta tablo boş kalmasın: rakiplerin hesaplanan tur süreleri hedef olarak yazılır (yalnız kuru zeminde)
-function boardSeed(){
-  const tid=TRACKS[save.track].id; if((save.board[tid]&&save.board[tid].some(e=>!e.me))||R.mode!=='demo'||R.wet>0.02) return;
-  for(const c of R.cars) if(c.human<0&&c.prof) boardAdd(tid,lapEst(c)*1.035,c.name,c.team.c1,false);
+function boardPublish(tid){
+  const me=myBest(tid); if(!me||!boardOnline()) return;
+  boardLib().then(N=>{ const ev=N.finalizeEvent({kind:BOARD.kind,created_at:Math.floor(Date.now()/1000),tags:[['d','apex20:rekor:'+tid],['t',BOARD.tag+tid]],content:JSON.stringify({n:save.name||'',t:me.t,c:me.c})},bytesOf(save.nkey));
+    for(const q of BOARD.pool.publish(BOARD.relays,ev)) q.catch(()=>{}); const r=BOARD.remote[tid]; if(r) r.ts=0; setTimeout(()=>boardFetch(tid,true),1500); }).catch(()=>{});
+}
+function boardFetch(tid,force){
+  if(!boardOnline()) return; const r=BOARD.remote[tid]; if(BOARD.busy[tid]||(!force&&r&&Date.now()-r.ts<BOARD.ttl)) return;
+  BOARD.busy[tid]=true; if(!r) BOARD.remote[tid]={list:[],ts:0,state:'load'};
+  boardLib().then(N=>BOARD.pool.querySync(BOARD.relays,{kinds:[BOARD.kind],'#t':[BOARD.tag+tid],limit:400},{maxWait:BOARD.maxWait})).then(evs=>{
+    const by={},L=TR&&TRACKS[save.track].id===tid?TR.L:0,floor=L?L/BOARD.minSpeed:20;
+    for(const e of evs||[]){ let d; try{ d=JSON.parse(e.content); }catch(x){ continue; }
+      if(!d||typeof d.t!=='number'||!(d.t>floor&&d.t<3600)) continue;                    // imkânsız süreler atılır
+      const o=by[e.pubkey]; if(!o||e.created_at>o.at) by[e.pubkey]={t:d.t,n:cleanText(d.n,12).replace(/[<>&]/g,'')||('Oyuncu '+e.pubkey.slice(0,4).toUpperCase()),c:(d.c|0)&0xffffff,pk:e.pubkey,at:e.created_at}; }
+    BOARD.remote[tid]={list:Object.values(by).sort((a,b)=>a.t-b.t),ts:Date.now(),state:'ok'};
+  },()=>{ BOARD.remote[tid]={list:(BOARD.remote[tid]||{}).list||[],ts:Date.now()-BOARD.ttl+8000,state:'err'}; }).then(()=>{ BOARD.busy[tid]=false; if(TRACKS[BOARD.view]&&TRACKS[BOARD.view].id===tid) renderBoard(); });
 }
 function renderBoard(){
   const el=$('board'); if(!el) return; if(BOARD.view<0||!TRACKS[BOARD.view]) BOARD.view=save.track;
-  const tr=TRACKS[BOARD.view],L=save.board[tr.id]||[],top=L.slice(0,BOARD.show),best=top.length?top[0].t:0,mi=L.findIndex(e=>e.me);
+  const tr=TRACKS[BOARD.view],rm=BOARD.remote[tr.id],me=myBest(tr.id);
+  let L=(rm?rm.list:[]).map(e=>({t:e.t,n:e.n,c:e.c,me:!!BOARD.pk&&e.pk===BOARD.pk}));
+  if(me){ const k=L.findIndex(e=>e.me); if(k<0) L.push({t:me.t,n:save.name||'SEN',c:me.c,me:true}); else if(me.t<L[k].t){ L[k].t=me.t; L[k].n=save.name||L[k].n; } L.sort((a,b)=>a.t-b.t); }
+  const top=L.slice(0,BOARD.show),best=top.length?top[0].t:0,mi=L.findIndex(e=>e.me),row=(e,i)=>'<div class="bd-r'+(e.me?' me':'')+'"><i>'+(i+1)+'</i><em style="background:'+hex(e.c)+'"></em><span>'+cleanText(e.n,12)+'</span><b>'+fmtTime(e.t)+'</b><small>'+(i?'+'+(e.t-best).toFixed(3):'')+'</small></div>';
   let h='<div class="bd-h"><button id="bdPrev" aria-label="önceki pist">‹</button><span><b>PİST REKORLARI</b>'+tr.name+'</span><button id="bdNext" aria-label="sonraki pist">›</button></div>';
-  if(!top.length) h+='<div class="bd-e">Henüz tur yok · bu pisti seçip bir yarış at</div>';
-  top.forEach((e,i)=>{ h+='<div class="bd-r'+(e.me?' me':'')+'"><i>'+(i+1)+'</i><em style="background:'+hex(e.c)+'"></em><span>'+cleanText(e.n,14)+'</span><b>'+fmtTime(e.t)+'</b><small>'+(i?'+'+(e.t-best).toFixed(3):'')+'</small></div>'; });
-  if(mi>=BOARD.show) h+='<div class="bd-r me"><i>'+(mi+1)+'</i><em style="background:'+hex(L[mi].c)+'"></em><span>'+cleanText(L[mi].n,14)+'</span><b>'+fmtTime(L[mi].t)+'</b><small>+'+(L[mi].t-best).toFixed(3)+'</small></div>';
-  else if(mi<0&&top.length) h+='<div class="bd-e">Senin turun yok · ilk hedef: '+fmtTime(top[top.length-1].t)+'</div>';
-  h+='<div class="bd-f">Bu cihazdaki en hızlı turlar</div>';
+  if(!top.length) h+='<div class="bd-e">'+(rm&&rm.state==='load'?'Sıralama yükleniyor…':'Henüz tur yok · ilk rekoru sen kır')+'</div>';
+  top.forEach((e,i)=>{ h+=row(e,i); }); if(mi>=BOARD.show) h+=row(L[mi],mi);
+  h+='<div class="bd-f">'+(!boardOnline()||(rm&&rm.state==='err')?'Çevrim içi tabloya ulaşılamadı · yalnızca kendi süren':(rm&&rm.state==='load'&&top.length?'Sıralama yükleniyor…':'Tüm oyuncuların en hızlı turları'))+'</div>';
+  h+='<input class="txt" type="text" id="bdName" maxlength="10" autocomplete="off" spellcheck="false">';
   el.innerHTML=h;
+  const nm=$('bdName'); nm.value=save.name||''; try{ nm.placeholder=LX('Tabloda görünecek adın'); }catch(e){}
+  nm.addEventListener('change',()=>{ const v=cleanName(nm.value); if(v===save.name) return; save.name=v; storeSave(); const on=$('onName'); if(on) on.value=v; for(const t of TRACKS) if(myBest(t.id)) boardPublish(t.id); renderBoard(); });
   $('bdPrev').addEventListener('click',()=>{ BOARD.view=(BOARD.view+TRACKS.length-1)%TRACKS.length; renderBoard(); });
   $('bdNext').addEventListener('click',()=>{ BOARD.view=(BOARD.view+1)%TRACKS.length; renderBoard(); });
+  boardFetch(tr.id);
 }
 function updateRecords(){
   const r=rec(),pv=$('trackPrev'),g=pv.getContext('2d'),pw=pv.width,phh=pv.height,pad=26,sc=Math.min((pw-2*pad)/(TR.maxX-TR.minX),(phh-2*pad)/(TR.maxZ-TR.minZ));
@@ -3318,7 +3350,7 @@ function updateRecords(){
   { const q=mp(0); g.fillStyle='#fff'; g.fillRect(q[0]-2,q[1]-11,4,22); }
   $('trackInfo').textContent=(TR.L/1000).toFixed(2)+' km · '+TRACKS[save.track].desc;
   $('records').innerHTML='<span>'+TRACKS[save.track].name+'</span><span>En iyi tur: <b>'+(r.lap?fmtTime(r.lap):'–')+'</b></span><span>En iyi bitiş sırası: <b>'+(r.pos?r.pos+'.':'–')+'</b></span>';
-  updateSetupSum(); boardSeed(); BOARD.view=save.track; renderBoard();
+  updateSetupSum(); BOARD.view=save.track; renderBoard();
 }
 let settingsFrom='menu';
 function openSettings(from){ settingsFrom=from; show(from,false); show('settings',true); }
