@@ -181,17 +181,26 @@ body.touch .h-radio{top:74px;right:8px;font-size:12px;max-width:58vw}
 #segTrack button{padding:8px 13px}
 #trackPrev{width:230px;height:115px;background:var(--pn);border-radius:10px;border:1px solid rgba(255,255,255,.12)}
 #ver{position:fixed;right:12px;bottom:8px;font-size:11px;color:var(--dim);letter-spacing:.1em}
-.setupCard{font:inherit;color:var(--tx);cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:stretch;width:min(94vw,560px);padding:12px 16px;border-radius:12px;background:linear-gradient(180deg,rgba(255,194,71,.13),rgba(9,11,19,.78));border:1.5px solid var(--acc2);box-shadow:0 0 0 0 rgba(255,194,71,.5);transition:transform .12s,box-shadow .12s;margin-bottom:4px}
+.setupCard{font:inherit;color:var(--tx);cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:space-between;width:min(94vw,440px);padding:8px 10px 8px 12px;border-radius:10px;background:var(--pn);border:1.5px solid var(--acc2);transition:transform .12s,box-shadow .12s}
 .setupCard:hover,.setupCard:focus-visible{transform:translateY(-2px);box-shadow:0 6px 26px rgba(255,194,71,.28);outline:none}
 .setupCard.fresh{animation:scPulse 1.6s ease-out infinite}
 @keyframes scPulse{0%{box-shadow:0 0 0 0 rgba(255,194,71,.55)}100%{box-shadow:0 0 0 16px rgba(255,194,71,0)}}
-.sc-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.sc-h b{font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.05em;font-size:16px;color:var(--acc2)}
-.sc-h i{font-style:normal;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;background:var(--acc2);color:#1a1200;border-radius:6px;padding:4px 10px;white-space:nowrap}
-.sc-c{display:flex;flex-wrap:wrap;gap:6px}
-.sc-c em{font-style:normal;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px 10px}
-.sc-n{font-size:11.5px;color:var(--dim);text-align:left}
-@media (max-height:620px){.sc-n{display:none}.setupCard{padding:8px 12px;gap:6px}}
+.setupCard i{font-style:normal;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;background:var(--acc2);color:#1a1200;border-radius:6px;padding:5px 10px;white-space:nowrap}
+.sc-c{display:flex;flex-wrap:wrap;gap:4px 12px;font-weight:700;font-size:13px;text-align:left}
+.sc-c em{font-style:normal}
+.sc-c em+em::before{content:"·";margin-right:12px;color:var(--dim)}
+#menu .btn.big{width:min(94vw,440px);transform:none;font-size:21px}
+#menu .btn.big:hover,#menu .btn.big:focus-visible{transform:translateY(-2px)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(94vw,440px)}
+.tile{font:inherit;color:var(--tx);background:var(--pn);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;transition:border-color .12s,transform .12s}
+.tile:hover,.tile:focus-visible{border-color:var(--acc);transform:translateY(-2px);outline:none}
+.tile b{font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.05em;font-size:14.5px}
+.tile small{font-size:11.5px;color:var(--dim)}
+#menu .btn.ghost{min-width:0;transform:none;border-color:transparent;color:var(--dim);padding:6px 12px}
+#menu .btn.ghost:hover,#menu .btn.ghost:focus-visible{color:var(--tx);transform:none}
+#records{display:none}
+@media (max-height:560px){.tile small{display:none}.tile{padding:8px 12px}}
+@media (max-width:440px){.sc-c{font-size:12px;gap:4px 7px}.sc-c em+em::before{margin-right:7px}.setupCard i{padding:5px 8px;font-size:11px}}
 #board{width:min(94vw,300px);background:var(--pn);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;font-size:12.5px;font-variant-numeric:tabular-nums}
 @media (min-width:1080px) and (min-height:560px){#board{position:absolute;left:18px;top:50%;transform:translateY(-50%)}}
 .bd-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
@@ -300,16 +309,18 @@ body.touch #lights{top:19%}
   <div class="seg" id="segLang"><button data-v="tr">TR</button><button data-v="en">EN</button></div>
   <div class="logo">APEX<b>20</b></div>
   <p class="tag">Yirmi araç · tek çizgi · gün batımında yarış</p>
-  <button id="bSetup" class="setupCard"><span class="sc-h"><b>Başlangıç Ayarları</b><i>Değiştir ›</i></span><span class="sc-c" id="setupSum"></span><small class="sc-n">Pisti, tur sayısını, zorluğu ve havayı yarıştan önce buradan seç</small></button>
-  <button class="btn big" id="bCareer">Kariyer Yarışı</button>
-  <button class="btn" id="bSeason">Sezon · Şampiyona</button>
-  <button class="btn" id="bTT">Zaman Denemesi · Rekor Turu</button>
-  <button class="btn" id="bSplit">Bölünmüş Ekran · 2 Oyuncu</button>
-  <button class="btn" id="bOnline">Çevrim İçi · Arkadaşınla Yarış</button>
+  <button id="bSetup" class="setupCard"><span class="sc-c" id="setupSum"></span><i>Değiştir ›</i></button>
+  <button class="btn big" id="bCareer">Yarışa Başla</button>
+  <div class="modes">
+    <button class="tile" id="bSeason"><b>Sezon</b><small>Tüm pistlerde şampiyona</small></button>
+    <button class="tile" id="bTT"><b>Zaman Denemesi</b><small>Tek başına rekor turu</small></button>
+    <button class="tile" id="bSplit"><b>2 Oyuncu</b><small>Aynı ekranda yan yana</small></button>
+    <button class="tile" id="bOnline"><b>Çevrim İçi</b><small>Arkadaşlarınla oda kur</small></button>
+  </div>
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
   <div id="board"></div>
-  <div id="ver">Sürüm 31</div>
+  <div id="ver">Sürüm 32</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -2991,6 +3002,15 @@ const EN_PHRASES=[
   ["Çevrim İçi Yarış","Online Race"],
   ["Adın","Your name"],
   ["Adını yaz","Type your name"],
+  ["Yarışa Başla","Start Race"],
+  ["Sezon","Season"],
+  ["Tüm pistlerde şampiyona","Championship across all tracks"],
+  ["Zaman Denemesi","Time Trial"],
+  ["Tek başına rekor turu","Solo record lap"],
+  ["2 Oyuncu","2 Players"],
+  ["Aynı ekranda yan yana","Side by side on one screen"],
+  ["Çevrim İçi","Online"],
+  ["Arkadaşlarınla oda kur","Create a room with friends"],
   ["Oyuncu bekleniyor · ikinci oyuncu gelince geri sayım başlar","Waiting for players · the countdown starts when a second player arrives"],
     ["Arkadaşlarınla Oda Kur","Create Room for Friends"],
   ["Açık odalar","Open rooms"],
@@ -3332,7 +3352,7 @@ function segInit(id,get,set){
 const DIFF_NAME={kolay:'Kolay',normal:'Normal',zor:'Zor'},WX_NAME={kuru:'Kuru',yagmur:'Yağmur',degisken:'Değişken'};
 // Seçili başlangıç ayarlarının tek satırlık özeti (ana menü düğmesi ve çevrim içi oda)
 function setupLine(o){ o=o||save; return TRACKS[o.track].name+' · '+o.laps+' tur · '+DIFF_NAME[o.diff]+' · Hava: '+WX_NAME[o.weather]; }
-function updateSetupSum(){ const el=$('setupSum'); if(el){ el.innerHTML=[TRACKS[save.track].name,save.laps+' tur',DIFF_NAME[save.diff],'Hava: '+WX_NAME[save.weather],'Lastik: '+TYRES[save.tyre].name,'Sıralama: '+(save.quali?'Açık':'Kapalı')].map(t=>'<em>'+t+'</em>').join(''); $('bSetup').classList.toggle('fresh',!save.seenSetup); } if(NET.role==='host'&&NET.phase==='lobby') netLobbyCast(); }
+function updateSetupSum(){ const el=$('setupSum'); if(el){ el.innerHTML=[TRACKS[save.track].name,save.laps+' tur',DIFF_NAME[save.diff],WX_NAME[save.weather]].map(t=>'<em>'+t+'</em>').join(''); $('bSetup').classList.toggle('fresh',!save.seenSetup); } if(NET.role==='host'&&NET.phase==='lobby') netLobbyCast(); }
 let setupFrom='menu';
 function openSetup(from){ if(!save.seenSetup){ save.seenSetup=true; storeSave(); } setupFrom=from; show(from,false); show('setup',true); }
 function closeSetup(){ show('setup',false); show(setupFrom,true); updateSetupSum(); if(setupFrom==='online') netLobbyRender(); }
