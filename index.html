@@ -270,7 +270,7 @@ body.touch #lights{top:19%}
   <button class="btn" id="bOnline">Çevrim İçi · Arkadaşınla Yarış</button>
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
-  <div id="ver">Sürüm 21</div>
+  <div id="ver">Sürüm 22</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -296,7 +296,7 @@ body.touch #lights{top:19%}
     <div><b>Sürüş</b>W / S ya da ↑ / ↓ ile gaz ve fren, A / D ya da ← / → ile direksiyon. Telefonda solda direksiyon, sağda gaz ve fren. Viraja girmeden önce, araç düzken frenle.</div>
     <div><b>DRS ve ERS</b>Öndeki araca 1 saniyeden yakınsan ana düzlükte DRS hazır olur: Shift ile aç. ERS ek güçtür: E tuşunu basılı tut; frenlerken yeniden dolar.</div>
     <div><b>Lastik ve pit</b>Mühendis telsizden pite çağırır. Girmeden önce F ile ekibe haber ver (vermezsen duruş uzar), lastiği Q ile seç. Giriş start-finiş düzlüğünden önce sağda; araç kutuda kendiliğinden durur. Süre cezaları kutuda çekilir. 5 tur ve üstünde bir pit ve iki farklı lastik zorunlu.</div>
-    <div><b>Bayraklar ve cezalar</b>Işıklar sönmeden kalkma. Sarı bayrakta ve güvenlik aracında geçmek yasak. Pist dışına çıkarsan önce uyarı, sonra süre cezası alırsın.</div>
+    <div><b>Bayraklar ve cezalar</b>Işıklar sönene kadar araç kalkmaz; gaza erken basarsan kalkış kilitlenir, bırakıp yeniden basman gerekir. Tepki süren telsizden söylenir. Sarı bayrakta ve güvenlik aracında geçmek yasak. Pist dışına çıkarsan önce uyarı, sonra süre cezası alırsın.</div>
     <div><b>Hasar</b>Sert kazalar aracı hasarlar; hasar pitte onarılır. Hasar %100 olursa yarış dışı kalır, yarışı izleyici olarak sürdürürsün: sol / sağ ile izlediğin pilotu değiştir.</div>
     <div><b>Rakipler</b>Varga, Kessler ve Tunç rakipsizdir; gerçek hedef onların arkasındaki en iyi yer. Kamera C, arkaya bak B, piste dön R, duraklat ESC. Yardımcılar ve tüm tuşlar Ayarlar'da.</div>
   </div>
@@ -467,7 +467,10 @@ const RACE = {
   pitFumble: 0.07, pitFumbleTime: [1.8,4.0],   // bijon takılması olasılığı ve eklediği süre (sn)
   pitTeamStep: 0.035,                    // takım sırasına göre servis farkı (sn / sıra): güçlü takımın ekibi daha hızlı
   pitHoldMax: 2.0,                       // pit yolunda trafik varken en çok bekletme (sn)
-  boxWear: 0.62,                         // mühendisin pite çağırdığı aşınma eşiği
+  boxWear: 0.62,
+  startThr: 0.15,                        // startta "gaza basıldı" sayılan eşik
+  startLockMax: 2.0,                     // gaz hiç bırakılmazsa kilit bu sürede kendiliğinden açılır (sn)
+  startLock: 0.6,                        // ışıklar sönerken gaz basılıysa kalkışın kilitli kaldığı en kısa süre (sn)                         // mühendisin pite çağırdığı aşınma eşiği
   crashDmg: 0.6,                          // ağır kazada oyuncuya eklenen hasar; hasar %100 olunca araç yarış dışı kalır
   formSpeed: 50,                          // ısınma turu hız sınırı (m/s)
   vscSpeed: 38, scGatherSpeed: 62, scSpeed: 30, scInSpeed: 42, scMinTime: 25, scMaxTime: 90, wreckTime: 14,
@@ -1456,6 +1459,19 @@ function aiControl(c,dt){
 function humanControl(c,dt){
   const I=INPUT[c.human];
   c.thr=I.thr; c.brk=I.brk; c.steerT=I.steer; c.rev=R.started; c.ersReq=I.ers;      // start öncesi geri vites yok
+  // Start: ışıklar sönene kadar araç kilitlidir. Tepki süresi, ışıklar söndükten sonraki ilk gaz basışına göre ölçülür;
+  // gaz ışıklar sönerken zaten basılıysa (tahmin) kalkış kilitlenir: bırakıp yeniden basmak gerekir.
+  if(!R.quali&&!R.form){
+    const on=I.thr>RACE.startThr;
+    if(!R.started){ c.thr=0; c.brk=1; c.rxPre=on; c.rxGo=null; }
+    else if(c.rxGo!==R.goT){ c.rxGo=R.goT; c.rxLock=!!c.rxPre; c.rxDone=false; c.rxRel=false; c.rxPre=false; if(c.rxLock) msgFor(c,'Erken bastın · gazı bırakıp yeniden bas',2.2,true); }
+    if(R.started&&!c.rxDone&&c.rxGo===R.goT){
+      const t=R.t-R.goT;
+      if(c.rxLock){ c.thr=0; c.brk=Math.max(c.brk,0.6); if(!on) c.rxRel=true; if((c.rxRel&&t>=RACE.startLock)||t>=RACE.startLockMax) c.rxLock=false; }
+      else if(on){ c.rxDone=true; radio(c,'Tepki süresi '+t.toFixed(2)+' sn · '+(t<0.2?'harika':t<0.38?'iyi':'yavaş'),0,false,2); }
+      else if(t>6) c.rxDone=true;
+    }
+  }
   if(AS(c).bAssist&&c.aprof&&R.started&&!c.inLane){      // fren yardımı: viraj öncesi otomatik fren
     const vt=c.aprof[(c.idx+Math.round(Math.max(0,c.v)*0.08/TR.ds))%TR.N]*Math.sqrt(c.gripF);
     if(c.v>vt+1){ c.brk=Math.max(c.brk,clamp((c.v-vt)/2.5,0,1)); c.thr=0; }
@@ -2723,6 +2739,7 @@ const EN_RULES=[
   [/Şampiyonada (\d+)\. sıradasın · (\d+) puan · takım sezon boyunca değiştirilemez/g,'P$1 in the championship · $2 points · your team is fixed for the season'],
   [/ZEMİN (\d+%) ISLAK/g,'TRACK $1 WET'],
   [/İzlenen: (\d+)\. (.+?) · sol\/sağ ile değiştir/g,'Watching: P$1 $2 · left/right to switch'],
+  [/Tepki süresi ([\d.]+) sn · (harika|iyi|yavaş)/g,(m,a,b)=>'Reaction time '+a+' s · '+({harika:'great',iyi:'good','yavaş':'slow'}[b])],
   [/Lastik (\d+%) · yaklaşık (\d+) tur daha/g,'Tyres $1 · about $2 more laps'],
   [/pitten yaklaşık P(\d+) çıkarsın/g,'you should rejoin around P$1'],
   [/Öndeki (.+?) pite girdi · temiz hava, bas/g,'$1 ahead has pitted · clear air, push'],
@@ -2791,7 +2808,7 @@ const EN_PHRASES=[
   ["Lastik ve pit","Tyres and pit stops"],
   ["Mühendis telsizden pite çağırır. Girmeden önce F ile ekibe haber ver (vermezsen duruş uzar), lastiği Q ile seç. Giriş start-finiş düzlüğünden önce sağda; araç kutuda kendiliğinden durur. Süre cezaları kutuda çekilir. 5 tur ve üstünde bir pit ve iki farklı lastik zorunlu.","Your engineer calls you in over the radio. Before entering, tell the crew with F (otherwise the stop takes longer) and pick the tyre with Q. The entry is on the right before the start-finish straight; the car stops in its box by itself. Time penalties are served in the box. From 5 laps up, one stop and two different compounds are mandatory."],
   ["Bayraklar ve cezalar","Flags and penalties"],
-  ["Işıklar sönmeden kalkma. Sarı bayrakta ve güvenlik aracında geçmek yasak. Pist dışına çıkarsan önce uyarı, sonra süre cezası alırsın.","Do not move before the lights go out. No overtaking under yellow flags or the safety car. Leaving the track earns warnings first, then time penalties."],
+  ["Işıklar sönene kadar araç kalkmaz; gaza erken basarsan kalkış kilitlenir, bırakıp yeniden basman gerekir. Tepki süren telsizden söylenir. Sarı bayrakta ve güvenlik aracında geçmek yasak. Pist dışına çıkarsan önce uyarı, sonra süre cezası alırsın.","The car is held until the lights go out; if you are already on the throttle the launch locks and you must release and press again. Your reaction time is read out on the radio. No overtaking under yellow flags or the safety car. Leaving the track earns warnings first, then time penalties."],
   ["Hasar","Damage"],
   ["Sert kazalar aracı hasarlar; hasar pitte onarılır. Hasar %100 olursa yarış dışı kalır, yarışı izleyici olarak sürdürürsün: sol / sağ ile izlediğin pilotu değiştir.","Hard crashes damage the car; damage is repaired in the pits. At 100% damage you are out and keep watching as a spectator: switch the driver you follow with left / right."],
   ["Rakipler","Rivals"],
@@ -2800,6 +2817,7 @@ const EN_PHRASES=[
   ["Çevrim İçi Yarış","Online Race"],
   ["Adın","Your name"],
   ["Adını yaz","Type your name"],
+  ["Erken bastın · gazı bırakıp yeniden bas","Too early · release the throttle and press again"],
   ["TELSİZ · YARIŞ MÜHENDİSİ","RADIO · RACE ENGINEER"],
   [" · ön: "," · ahead: "],
   [" · arka: "," · behind: "],
