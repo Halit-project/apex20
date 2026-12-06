@@ -104,6 +104,18 @@ body.touch .h-tower{display:none}
 @media (max-height:640px){.h-tower{display:none}}
 .h-pit{left:50%;bottom:20%;transform:translateX(-50%);background:rgba(9,11,19,.86);border:2px solid var(--acc2);border-radius:10px;padding:9px 18px;text-align:center;font-weight:800;letter-spacing:.06em;font-size:clamp(13px,2vw,18px);white-space:nowrap;display:none}
 .h-pit.show{display:block}
+.h-fin{left:50%;top:22%;transform:translateX(-50%);text-align:center;background:rgba(9,11,19,.82);border-radius:14px;padding:12px 30px 14px;display:none;border-top:6px solid #f4f4f4;border-image:repeating-linear-gradient(90deg,#f4f4f4 0 14px,#111 14px 28px) 6}
+.h-fin.show{display:block;animation:finIn .5s ease-out}
+@keyframes finIn{from{opacity:0;transform:translateX(-50%) scale(.8)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+.h-fin i{display:block;font-style:normal;font-size:11px;letter-spacing:.3em;color:var(--dim);font-weight:700}
+.h-fin b{display:block;font-size:clamp(46px,9vw,84px);font-style:italic;font-weight:900;line-height:1;color:var(--acc2)}
+.h-fin span{font-size:14px;font-weight:700;white-space:nowrap}
+#dnf{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:20;background:rgba(9,11,19,.9);border:2px solid #ff5148;border-radius:14px;padding:14px 22px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;max-width:94vw}
+#dnf>b{font-style:italic;font-weight:900;font-size:26px;letter-spacing:.06em;color:#ff5148}
+#dnf span{font-size:13px;color:#d9d6e0}
+#dnf .btn{min-width:200px}
+#podMe{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#podMe span{background:rgba(255,90,31,.25);border:1px solid var(--acc);border-radius:999px;padding:6px 16px;font-weight:800;font-size:14px}
 .h-radio{right:12px;top:150px;max-width:min(340px,70vw);background:rgba(9,11,19,.88);border-left:3px solid var(--ok);border-radius:8px;padding:7px 12px;font-size:13.5px;font-weight:700;line-height:1.35;opacity:0;transform:translateX(12px);transition:opacity .2s,transform .2s}
 .h-radio.show{opacity:1;transform:none}
 .h-radio.warn{border-left-color:var(--acc2)}
@@ -244,7 +256,8 @@ body.touch #lights{top:19%}
 <canvas id="gl"></canvas>
 <div id="huds"></div>
 <div id="split" class="hidden"></div>
-<div id="podium" class="hidden"><h2>PODYUM</h2><div id="podCards"></div><button class="btn" id="bPodSkip">Sonuçlar ▶</button></div>
+<div id="dnf" class="hidden"><b>YARIŞ DIŞI</b><span id="dnfWhy"></span><div class="row" id="dnfBtns"><button class="btn big" id="bDnfWatch">Yarışı İzle</button><button class="btn" id="bDnfSkip">Sonuca Geç</button></div></div>
+<div id="podium" class="hidden"><h2>PODYUM</h2><div id="podCards"></div><div id="podMe"></div><button class="btn" id="bPodSkip">Sonuçlar ▶</button></div>
 <div id="replay" class="hidden"><span>● TEKRAR</span><button class="btn" id="bRepSkip">Geç ▶</button></div>
 <div id="flag" class="hidden"><span>KIRMIZI BAYRAK</span></div>
 <div id="lights" class="hidden"><i></i><i></i><i></i><i></i><i></i></div>
@@ -270,7 +283,7 @@ body.touch #lights{top:19%}
   <button class="btn" id="bOnline">Çevrim İçi · Arkadaşınla Yarış</button>
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
-  <div id="ver">Sürüm 22</div>
+  <div id="ver">Sürüm 23</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -473,7 +486,9 @@ const RACE = {
   startLock: 0.6,                        // ışıklar sönerken gaz basılıysa kalkışın kilitli kaldığı en kısa süre (sn)                         // mühendisin pite çağırdığı aşınma eşiği
   crashDmg: 0.6,                          // ağır kazada oyuncuya eklenen hasar; hasar %100 olunca araç yarış dışı kalır
   formSpeed: 50,                          // ısınma turu hız sınırı (m/s)
-  vscSpeed: 38, scGatherSpeed: 62, scSpeed: 30, scInSpeed: 42, scMinTime: 25, scMaxTime: 90, wreckTime: 14,
+  vscSpeed: 38, scGatherSpeed: 62, scSpeed: 30, scInSpeed: 42, scMinTime: 25, scMaxTime: 90, wreckTime: 17,
+  tow: { arrive:3.5, load:8, leave:10, speed:15 },     // kurtarma aracı: geliş, yükleme ve ayrılış anları (sn), hızı (m/s)
+  finishHold: 6,                           // damalı bayraktan podyuma geçişe kadar süre (sn)
   penCollision: 5, penNeutral: 5, penTrackLimit: 5, trackLimitWarnings: 3, redFactor: 1.6,
   tempStart: 86, tempPit: 70, tempRate: 0.3, tempHeat: [1.1,1.0,0.92,1.3,1.45], tempCool: 0.05,
   qualiCal: 1.0,                          // yapay zekâ sıralama süresi tahmini için düzeltme çarpanı
@@ -926,7 +941,7 @@ function blankCar(){
     drs:false,drsOK:false,slip:0,slipT:0,aheadGap:99,flap:0,gear:1,rpm:0,surf:0,pSurf:0,wrong:false,
     prof:null,aprof:null,power:1,gx:0,gz:0,
     tyre:1,wear:0,tGrip:1,gripMul:1,gripK:1,gripF:1,latAcc:0,stops:0,used:[false,false,false,false,false],hist:[],wk:1,wxJit:0,wxTold:-1,nextTyre:0,plan:[],
-    pitT:0,pitDur:0,pitPhase:0,served:false,inLane:false,pLat:0,missMsg:false,warned:false,boxS:0,pitCall:false,pitHold:0,pitNote:'',pitPen:0,eng:null,
+    pitT:0,pitDur:0,pitPhase:0,served:false,inLane:false,pLat:0,missMsg:false,warned:false,boxS:0,towLat:null,towV:0,pitCall:false,pitHold:0,pitNote:'',pitPen:0,eng:null,
     dmg:0,dmgMsg:false,out:false,gone:false,outT:0,outWhy:'',failing:false,failT:0,failSide:-1,
     fuel:1,temp:RACE.tempStart,dirty:0,ers:1,ersReq:false,ersOn:false,
     beta:0,spinT:0,spinDir:0,spinTh:0,lock:false,wheelRot:0,
@@ -957,12 +972,21 @@ function crash(c,other,sev){
   else if(elite(hit)) hit.dmg=Math.min(0.95,hit.dmg+0.4);
   else { retire(hit,'kaza'); neutralize('sc'); }
 }
+// Kurtarma aracı: enkazın yanına gelir, aracı kasasına alır ve pist kenarından garaja doğru götürür
+const towT=c=>(c.out&&!c.gone&&!c.inLane&&c.towLat!=null)?R.t-c.outT:-1;
+function towStep(c,dt){
+  if(c.towLat==null) return; const W=RACE.tow,t=R.t-c.outT;
+  if(t>W.load-1.2) c.h+=wrapPi(TR.hd[c.idx]-c.h)*Math.min(1,3*dt);
+  if(t>W.leave){ c.towV=Math.min(W.speed,(c.towV||0)+3.5*dt); const i=c.idx; c.x+=TR.tx[i]*c.towV*dt; c.z+=TR.tz[i]*c.towV*dt; locate(c);
+    const j=c.idx,d=c.towLat-c.lat; c.x+=TR.rx[j]*d; c.z+=TR.rz[j]*d; c.lat=c.towLat; c.h=TR.hd[j]; }
+}
 function retire(c,why){
   if(c.out) return;
   c.out=true; c.outWhy=why; c.outT=R.t; c.v=0; c.thr=0; c.drs=false; c.failing=false; c.fProg=Math.max(0,c.lap*TR.L+c.s); R.dnf++;
   if(c.inLane) c.gone=true;
   else if(why==='kaza'||why==='hasar'){            // kaza yapan araç pist kenarına savrulur
     const i=c.idx,sg=c.lat>=0?1:-1,nl=sg*Math.min(TR.W+3.2,(sg>0?TR.offR[i]:TR.offL[i])-1.2),d=nl-c.lat;
+    c.towLat=nl; c.towV=0;
     c.x+=TR.rx[i]*d; c.z+=TR.rz[i]*d; c.lat=nl; c.h=wrapPi(TR.hd[i]+sg*0.9);
   }
   for(const p of R.players) radio(p,c.code+' yarış dışı ('+why+')',3.5,true);
@@ -1077,6 +1101,7 @@ function setupRace(mode,grid){
   R.goDelay=0.8+Math.random()*1.4; R.leaderDone=false; R.endT=0; R.stepN=0; R.fastest=null; R.paused=false;
   R.mustPit=mode!=='quali'&&R.laps>=PIT.mandatoryFromLaps; R.tyreDirty=true; R.red=false; R.redT=0; R.redCount=0; R.goT=0; R.culprits=null;
   wxLook=-1; R.form=null; recReset();
+  R.dnfPick=false; R.ff=false;
   R.neut=null; R.scCar=null; R.scCount=0; R.dnf=0; R.secBest=[1e9,1e9,1e9]; R.quali=null; R.yellow=false; R.seasonDone=false;
   makeWeather(mode); if(R.wet>=WEATHER.ruleOff) R.mustPit=false;
   const sea=seasonRace&&!!save.season&&(mode==='career'||mode==='quali'),seat=sea?seatOf(save.season.team):9;
@@ -1561,7 +1586,7 @@ function onNewLap(c,tc){
     if(pbLap){ c.bestLap=lt; if(c.human>=0) c.bestTrace=c.trace.slice(); }
     if(flLap) R.fastest={car:c,t:lt};
     if(c.human>=0&&c.lap<R.laps&&c.lap>=2&&(pbLap||flLap)) radio(c,flLap?'En hızlı tur sende':'Kişisel en iyi tur',0,false,0);
-    if(c.human>=0&&c.lap<R.laps) msgFor(c,'Tur '+fmtTime(lt),2.2);
+    if(c.human>=0&&c.lap<R.laps&&!(R.leaderDone&&c.lap>=1)) msgFor(c,'Tur '+fmtTime(lt),2.2);
   }
   if(c.lap>=1){ c.prof=buildProfile(c); if(c.human>=0) c.aprof=buildProfile(c,ASSIST_AI); }
   if(c.human>=0&&!c.bot&&c.lap>=1&&c.lap<R.laps-1) lapReport(c);          // lastik, yakıt ve hasara göre hız profilini yenile
@@ -1570,7 +1595,7 @@ function onNewLap(c,tc){
     c.finished=true; c.finishTime=tc; c.fProg=c.lap*TR.L; R.leaderDone=true; c.drs=false; c.ai.off=c.lat-TR.lineLat[c.idx]; c.ai.pass=null; c.failT=0;
     if(R.neut) endNeut(true);
     rankCars();
-    if(c.human>=0) msgFor(c,'Damalı bayrak · P'+c.rank,4);
+    if(c.human>=0) radio(c,'Damalı bayrak · P'+c.rank+' · iyi iş, aracı pite getir',0,false,2);
   } else if(c.human>=0&&c.lap===R.laps-1) radio(c,'Son tur',2.5);
   else if(c.human>=0&&R.mustPit&&c.lap===R.laps-2&&usedCount(c)<2) radio(c,'Zorunlu pit yapılmadı — bu tur gir',4,true);
 }
@@ -1596,7 +1621,7 @@ function simStep(dt){
   let yellow=false;
   for(const c of cars){
     if(c.gone) continue;
-    if(c.out){ c.v=0; yellow=true; continue; }               // pist kenarında enkaz
+    if(c.out){ c.v=0; yellow=true; if(!c.gone&&!c.inLane) towStep(c,dt); continue; }               // pist kenarında enkaz: kurtarma aracı gelip götürür
     c.pLat=c.lat; c.pSurf=c.surf;
     if(c.dmg&&elite(c)) c.dmg=0;                             // ilk üç pilotun aracı hasar almaz
     if(c.failT>0&&R.started){ c.failT-=dt; if(c.failT<=0&&!c.inLane&&c.pitPhase===0&&!c.finished){ c.failing=true; c.failSide=T.pit[c.idx]>0?-1:(c.lat>=0?1:-1); for(const p of R.players) radio(p,c.code+': motor arızası',3,true); neutralize('vsc'); } }
@@ -1660,8 +1685,10 @@ function simStep(dt){
   updateDraft(dt);
   if(++R.stepN%4===0){ rankCars(); if(R.mode!=='demo') recFrame(); }
   // yarış, tüm oyuncular bitirince ya da yarış dışı kalınca sona erer (bölünmüş ekranda biri kalırsa diğeri izleyici olur)
-  if(R.state==='race'&&!R.quali&&R.players.length&&R.players.every(p=>p.finished||p.out)){ R.state='ending'; R.endT=0; }
-  if(R.state==='ending'){ R.endT+=dt; if(R.endT>3.2){ if(R.players.every(p=>p.out)) showResults(); else startPodium(); } }
+  // Tek oyunculu yarışta oyuncu yarış dışı kalırsa yarış arka planda tamamlanır (izlenir ya da hızlı ileri sarılır): sonuç hep biten yarışa aittir
+  const solo=R.mode==='career'&&R.players.every(p=>p.out);
+  if(R.state==='race'&&!R.quali&&R.players.length&&R.players.every(p=>p.finished||p.out)&&(!solo||R.cars.every(c=>c.finished||c.out))){ R.state='ending'; R.endT=0; }
+  if(R.state==='ending'){ R.endT+=dt; if(R.endT>(R.ff?0.5:RACE.finishHold)){ if(!solo&&R.players.every(p=>p.out)) showResults(); else startPodium(); } }
 }
 // Sonuç sınıflandırması: bitirmeyenler için bir sonraki çizgi geçişine kadar tahmini süre
 function classify(){
@@ -1697,7 +1724,7 @@ let rainMesh=null,rainPts=[],rainOn=false,overcast=null,roadMat=null,wxBase=null
 const rainOff={x:0,z:0};
 // efekt havuzları: duman/toz/sprey (n), kıvılcım (sn), fren izi dörtgenleri (skN)
 const FX={n:400,i:0,p:null,mesh:null,colDirty:false,sn:90,si:0,sp:null,smesh:null,skN:420,skI:0,skPos:null,skMesh:null,skDirty:false};
-let renderer,scene,sun,hemi,sky,sunDisc,carMesh={},treeMesh=[],boxMesh,crowdMesh=[],lightBulbs=[],beacons=[],podFigs=[],confetti=null,confPts=[],wheelMesh=null,brakeMesh=null,scMesh=null,scBar=null,lineMesh=null;
+let renderer,scene,sun,hemi,sky,sunDisc,carMesh={},treeMesh=[],boxMesh,crowdMesh=[],lightBulbs=[],beacons=[],podFigs=[],confetti=null,confPts=[],wheelMesh=null,brakeMesh=null,scMesh=null,scBar=null,lineMesh=null,towMesh=[],finFlag=null;
 const sunDir={x:-0.72,y:0.30,z:-0.62};
 
 function noiseTex(base,amp,rx,ry){
@@ -2150,6 +2177,18 @@ function buildScene(){
     for(const q of [[1.45,0.95],[1.45,-0.95],[-1.45,0.95],[-1.45,-0.95]]) sb(new THREE.CylinderGeometry(0.36,0.36,0.3,14).rotateX(Math.PI/2).translate(q[0],0.36,q[1]),dark);
     scBar=sb(gBox(0.3,0.14,1.3,-0.3,1.56,0),new THREE.MeshBasicMaterial({color:0xffa000}));
     scMesh.visible=false; scene.add(scMesh);
+    // kurtarma araçları (kasalı kamyonet): yarış dışı kalan aracı pist kenarından alır
+    towMesh=[]; { const ym=new THREE.MeshStandardMaterial({color:0xf2b705,roughness:0.6}),bm=new THREE.MeshStandardMaterial({color:0x2a2d38,roughness:0.8}),gm=new THREE.MeshStandardMaterial({color:0x9fd3ff,roughness:0.2});
+      for(let k=0;k<3;k++){ const g=new THREE.Group(),ad=(geo,m)=>{ const q=new THREE.Mesh(geo,m); q.castShadow=true; g.add(q); return q; };
+        ad(gBox(6.2,0.28,2.5,-0.2,0.62,0),bm); ad(gBox(6.2,0.1,2.56,-0.2,0.8,0),ym); ad(gBox(1.9,1.5,2.4,4.1,1.15,0),ym); ad(gBox(0.5,0.6,2.2,4.85,1.5,0),gm); ad(gBox(0.25,1.5,0.25,2.9,1.5,1.0),ym); ad(gBox(0.25,1.5,0.25,2.9,1.5,-1.0),ym);
+        for(const q of [[4.0,1.2],[4.0,-1.2],[-2.2,1.2],[-2.2,-1.2],[-0.9,1.2],[-0.9,-1.2]]) ad(new THREE.CylinderGeometry(0.46,0.46,0.34,12).rotateX(Math.PI/2).translate(q[0],0.46,q[1]),dark);
+        g.userData.bl=ad(gBox(0.5,0.2,1.4,4.1,2.0,0),new THREE.MeshBasicMaterial({color:0xffa000})); g.visible=false; scene.add(g); towMesh.push(g); } }
+    // start-finiş çizgisinde damalı bayrak: lider bitirince sallanır
+    { const cv=document.createElement('canvas'); cv.width=96; cv.height=64; const g2=cv.getContext('2d'); for(let a=0;a<6;a++) for(let b=0;b<4;b++){ g2.fillStyle=(a+b)%2?'#111':'#f4f4f4'; g2.fillRect(a*16,b*16,16,16); }
+      const lt=-(T.W+2.4),fx0=T.x[0]+T.rx[0]*lt,fz0=T.z[0]+T.rz[0]*lt,fy0=HY(fx0,fz0); finFlag=new THREE.Group();
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,5.2,8).translate(0,2.6,0),new THREE.MeshStandardMaterial({color:0xdddddd})); finFlag.add(pole);
+      const f=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.8).translate(1.35,0,0),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide})); f.position.set(0,4.2,0); finFlag.add(f); finFlag.userData.f=f;
+      finFlag.position.set(fx0,fy0,fz0); finFlag.rotation.y=-T.hd[0]+Math.PI/2; finFlag.visible=false; scene.add(finFlag); }
     // ideal yarış çizgisi: yeşil = gaz, kırmızı = fren bölgesi
     const refP=buildProfile({tGrip:1,gripMul:1,fuel:0.5,dmg:0},ASSIST_AI);
     lineMesh=new THREE.Mesh(flatRibbon(i=>T.lineLat[i]-0.28,i=>T.lineLat[i]+0.28,0.03,null,i=>refP[(i+8)%T.N]<refP[i]-0.2?0xff2a2a:(refP[i]<45?0xffc247:0x35e07c)),
@@ -2337,7 +2376,8 @@ function syncCars(){
       const pt=Math.atan((HY(c.x+ch*1.7,c.z+sh*1.7)-HY(c.x-ch*1.7,c.z-sh*1.7))/3.4),rl=Math.atan((HY(c.x+sh*0.8,c.z-ch*0.8)-HY(c.x-sh*0.8,c.z+ch*0.8))/1.6);
       _m.makeRotationX(rl); _m2.makeRotationZ(pt); _m.premultiply(_m2); _m2.makeRotationY(-c.h); _m.premultiply(_m2); c.gp=pt;
     } else _m.makeRotationY(-c.h);
-    c.gy=gy; _m.setPosition(c.x,(c.gone||c.hide)?-400:gy+(c.pitT>0?0.13:0),c.z);      // serviste kriko; yarış dışı araç sahneden kalkar
+    const tw=towT(c),lf=tw<0?0:clamp((tw-(RACE.tow.load-1.6))/1.4,0,1)*0.92;
+    c.gy=gy; _m.setPosition(c.x,(c.gone||c.hide)?-400:gy+lf+(c.pitT>0?0.13:0),c.z);      // serviste kriko; yarış dışı araç sahneden kalkar
     carMesh.body.setMatrixAt(i,_m); carMesh.acc.setMatrixAt(i,_m); carMesh.blk.setMatrixAt(i,_m); carMesh.hel.setMatrixAt(i,_m); brakeMesh.setMatrixAt(i,_m);
     for(let k=0;k<3;k++) patMesh[k].setMatrixAt(i,(c.ti%3===k)?_m:_zero);
     _m2.makeRotationZ(0.62*(1-c.flap)); _m2.setPosition(-2.52,1.12,0); _m2.premultiply(_m); carMesh.flap.setMatrixAt(i,_m2);
@@ -2361,6 +2401,12 @@ function syncCars(){
   const sc=R.scCar; scMesh.visible=!!sc;
   if(sc){ scMesh.position.set(sc.x,HY(sc.x,sc.z),sc.z); scMesh.rotation.y=-sc.h; scBar.visible=(performance.now()%400)<220; }
   lineMesh.visible=save.line&&inRace();
+  if(towMesh.length){ let k=0; const W=RACE.tow;
+    for(const c of R.cars){ const tw=towT(c); if(tw<W.arrive||k>=towMesh.length) continue;
+      const i=c.idx,e0=clamp((tw-W.arrive)/(W.load-W.arrive),0,1),e=e0*e0*(3-2*e0),back=(1-e)*36,x=c.x-TR.tx[i]*back,z=c.z-TR.tz[i]*back,g=towMesh[k++];
+      g.visible=true; g.position.set(x,HY(x,z),z); g.rotation.y=-TR.hd[i]; g.userData.bl.visible=(performance.now()%500)<260; }
+    for(;k<towMesh.length;k++) towMesh[k].visible=false; }
+  if(finFlag){ const on=inRace()&&R.leaderDone&&!R.quali; finFlag.visible=on; if(on){ const f=finFlag.userData.f; f.rotation.y=Math.sin(clockT*8)*0.55; f.rotation.z=Math.sin(clockT*5.3)*0.14; } }
 }
 function setLights(n){
   const els=$('lights').children; for(let i=0;i<5;i++){ els[i].classList.toggle('on',i<n); if(lightBulbs[i]) lightBulbs[i].material.color.set(i<n?0xff1a1a:0x2a0808); }
@@ -2384,7 +2430,7 @@ function makeHud(idx,half){
     '<div class="h-time box"><div><label>TUR</label><span class="cur"></span></div><div><label>EN İYİ</label><span class="best"></span></div><div class="gap ga"></div><div class="gap gb"></div><div class="gap dl"></div><div class="secs"><i>S1</i><i>S2</i><i>S3</i></div></div>'+
     (half?'':'<div class="h-tower"></div>')+
     '<div class="h-spd"><div class="tags"><span class="tagb fuel"></span><span class="tagb ers"></span><span class="tagb next"></span><span class="tagb wx"></span><span class="tagb tyre"></span><span class="tagb slip">RÜZGÂR ALTI</span><span class="tagb drs">DRS</span></div><div class="gear">1</div><div class="kmh"><b>0</b><span>KM/SA</span></div></div>'+
-    '<canvas class="mini"></canvas><div class="h-pit"></div><div class="msg"></div><div class="h-radio"><b>TELSİZ · YARIŞ MÜHENDİSİ</b><span></span></div>';
+    '<canvas class="mini"></canvas><div class="h-pit"></div><div class="msg"></div><div class="h-radio"><b>TELSİZ · YARIŞ MÜHENDİSİ</b><span></span></div><div class="h-fin"><i>DAMALI BAYRAK</i><b></b><span></span></div>';
   $('huds').appendChild(el);
   const q=s=>el.querySelector(s),mini=q('.mini');
   const mw=half?150:190,pad=10,sc=(mw-2*pad)/(TR.maxX-TR.minX),mh=Math.round((TR.maxZ-TR.minZ)*sc+2*pad),dpr=Math.min(2,window.devicePixelRatio||1);
@@ -2398,7 +2444,7 @@ function makeHud(idx,half){
   for(let i=0;i<TR.N;i++){ const j=(i+Math.round(TR.N/2))%TR.N; if(TR.pit[j]>0.5){ const p=map(TR.x[j]+TR.rx[j]*PIT.laneLat*2.2,TR.z[j]+TR.rz[j]*PIT.laneLat*2.2); if(pen) bg.lineTo(p[0],p[1]); else { bg.moveTo(p[0],p[1]); pen=true; } } }
   bg.strokeStyle='#ffc247'; bg.lineWidth=1.6*dpr; bg.stroke();
   const f=map(TR.x[0],TR.z[0]); bg.fillStyle='#fff'; bg.fillRect(f[0]-1*dpr,f[1]-5*dpr,2*dpr,10*dpr);
-  return { el, pos:q('.p'), lap:q('.lap'), who:q('.who'), cur:q('.cur'), best:q('.best'), ga:q('.ga'), gb:q('.gb'), kmh:q('.kmh b'), gear:q('.gear'), drs:q('.drs'), slip:q('.slip'), ers:q('.ers'), fuel:q('.fuel'), dl:q('.dl'), secs:el.querySelectorAll('.secs i'), pit:q('.h-pit'), tyre:q('.tyre'), wx:q('.wx'), next:q('.next'), tower:q('.h-tower'), towerN:0, msg:q('.msg'), radio:q('.h-radio'), radioTxt:q('.h-radio span'), rq:[], rT:0, mini, mctx:mini.getContext('2d'), base, map, dpr, msgT:0 };
+  return { el, pos:q('.p'), lap:q('.lap'), who:q('.who'), cur:q('.cur'), best:q('.best'), ga:q('.ga'), gb:q('.gb'), kmh:q('.kmh b'), gear:q('.gear'), drs:q('.drs'), slip:q('.slip'), ers:q('.ers'), fuel:q('.fuel'), dl:q('.dl'), secs:el.querySelectorAll('.secs i'), pit:q('.h-pit'), tyre:q('.tyre'), wx:q('.wx'), next:q('.next'), tower:q('.h-tower'), towerN:0, msg:q('.msg'), radio:q('.h-radio'), radioTxt:q('.h-radio span'), fin:q('.h-fin'), finB:q('.h-fin b'), finS:q('.h-fin span'), rq:[], rT:0, mini, mctx:mini.getContext('2d'), base, map, dpr, msgT:0 };
 }
 function buildViews(){
   $('huds').innerHTML=''; views.length=0;
@@ -2421,11 +2467,12 @@ function radio(car,text,_dur,warn,pri){
   if(NET.role==='host'&&R.mode==='net'&&car.human>0){ netTo(car.human,{t:'r',x:text,p:pri,w:warn?1:0}); return; }
   for(const v of views) if(v.car===car){ const H=v.hud,Q=H.rq||(H.rq=[]);
     if(pri<1&&Q.length>1) return;                       // sıra doluysa önemsiz bilgi atlanır
-    if(pri>=2){ for(let i=Q.length-1;i>=0;i--) if(Q[i].p<1) Q.splice(i,1); Q.unshift({x:text,w:!!warn,p:pri}); if(H.rT>0.6) H.rT=0.6; } else if(Q.length<4) Q.push({x:text,w:!!warn,p:pri}); }
+    if(pri>=2){ for(let i=Q.length-1;i>=0;i--) if(Q[i].p<1) Q.splice(i,1); Q.unshift({x:text,w:!!warn,p:pri,t:performance.now()}); if(H.rT>0.6) H.rT=0.6; } else if(Q.length<4) Q.push({x:text,w:!!warn,p:pri,t:performance.now()}); }
 }
 function radioTick(H,dt){
   if(H.rT>0){ H.rT-=dt; if(H.rT<=0) H.radio.className='h-radio'; return; }
-  const Q=H.rq; if(!Q||!Q.length) return; const m=Q.shift();
+  const Q=H.rq; if(!Q) return; while(Q.length&&performance.now()-Q[0].t>9000) Q.shift();      // 9 saniyeden eski ileti artık söylenmez
+  if(!Q.length) return; const m=Q.shift();
   H.radioTxt.textContent=m.x; H.radio.className='h-radio show'+(m.w?' warn':''); H.rT=2.4+m.x.length*0.05;
   radioBeep(); radioSay(H.radioTxt.textContent);
 }
@@ -2495,6 +2542,9 @@ function updateHud(v,dt){
   else if(!c.wrong&&H.msgSticky){ H.msgSticky=false; H.msg.className='msg'; }
   if(H.msgT>0){ H.msgT-=dt; if(H.msgT<=0&&!H.msgSticky) H.msg.className='msg'; }
   radioTick(H,dt);
+  if(c.finished&&!H.finOn&&!R.quali){ H.finOn=true; v.mode=2; H.msg.className='msg'; H.msgT=0; H.msgSticky=false;                       // damalı bayrak: sonuç kartı + TV kamerası
+    const pts=POINTS[c.rank-1]||0; H.finB.textContent='P'+c.rank;
+    H.finS.textContent=fmtTime(c.finishTime+c.penalty)+(c.bestLap<1e9?' · en iyi tur '+fmtTime(c.bestLap):'')+(pts?' · +'+pts+' puan':''); H.fin.className='h-fin show'; }
   // mini harita
   const g=H.mctx,d=H.dpr; g.clearRect(0,0,H.mini.width,H.mini.height); g.drawImage(H.base,0,0);
   if(R.scCar){ const q=H.map(R.scCar.x,R.scCar.z); g.fillStyle='#ffa000'; g.fillRect(q[0]-3*d,q[1]-3*d,6*d,6*d); }
@@ -2508,6 +2558,7 @@ function updateHud(v,dt){
 // İzleyici modu: yarış dışı kalan oyuncu, yarışan diğer oyuncuyu (yoksa lideri) TV kamerasından izler
 function updateWatch(v){
   if(!v.car||!v.car.out){ v.watch=null; return; }
+  if(R.mode==='career'&&!R.dnfPick){ v.watch=null; return; }      // tek oyuncu: karar verilene kadar kendi aracı ve kurtarma aracı görünür
   const run=R.order.filter(c=>!c.out&&!c.gone&&!c.finished),I=INPUT[v.car.human],dir=I.steer>0.5?1:(I.steer<-0.5?-1:0);
   let t=v.watch&&run.includes(v.watch)?v.watch:null;
   if(!t){ t=R.players.find(p=>p!==v.car&&!p.out&&!p.finished)||run[0]||null; if(t&&!v.spec){ v.spec=true; v.mode=2; } }
@@ -2517,6 +2568,7 @@ function updateWatch(v){
 }
 function placeCamera(v,dt){
   const c=v.watch||v.car,cam=v.cam,ch=Math.cos(c.h),sh=Math.sin(c.h);
+  if(c===v.car&&c.out){ const a=clockT*0.22,gy=HY(c.x,c.z); cam.near=0.5; cam.fov=44; cam.position.set(c.x+Math.cos(a)*12,gy+3.8,c.z+Math.sin(a)*12); cam.lookAt(c.x,gy+1,c.z); return; }      // kurtarma aracı izlenir
   v.camH+=wrapPi(c.h-v.camH)*Math.min(1,7*dt);
   if(v.mode===0){
     const k=Math.cos(v.camH),s=Math.sin(v.camH);
@@ -2574,7 +2626,7 @@ function initAudio(){
   }catch(e){ AU.ctx=null; }
 }
 function updateAudio(){
-  if(!AU.ctx) return; const t=AU.ctx.currentTime,active=(R.state==='race'||R.state==='ending')&&!R.paused;
+  if(!AU.ctx) return; const t=AU.ctx.currentTime,active=(R.state==='race'||R.state==='ending')&&!R.paused&&!R.ff;
   if(AU.crowd){
     let v=R.state==='podium'?0.16+0.04*Math.sin(t*2.3):0; const c0=LP()[0];
     if(c0&&active&&TR.stands){ let bd=1e9; for(const s of TR.stands){ const d=Math.hypot(s.x-c0.x,s.z-c0.z); if(d<bd) bd=d; }
@@ -2739,6 +2791,8 @@ const EN_RULES=[
   [/Şampiyonada (\d+)\. sıradasın · (\d+) puan · takım sezon boyunca değiştirilemez/g,'P$1 in the championship · $2 points · your team is fixed for the season'],
   [/ZEMİN (\d+%) ISLAK/g,'TRACK $1 WET'],
   [/İzlenen: (\d+)\. (.+?) · sol\/sağ ile değiştir/g,'Watching: P$1 $2 · left/right to switch'],
+  [/· tur (\d+)\/(\d+)/g,'· lap $1/$2'],
+  [/ · \+(\d+) puan/g,' · +$1 points'],
   [/Tepki süresi ([\d.]+) sn · (harika|iyi|yavaş)/g,(m,a,b)=>'Reaction time '+a+' s · '+({harika:'great',iyi:'good','yavaş':'slow'}[b])],
   [/Lastik (\d+%) · yaklaşık (\d+) tur daha/g,'Tyres $1 · about $2 more laps'],
   [/pitten yaklaşık P(\d+) çıkarsın/g,'you should rejoin around P$1'],
@@ -2817,6 +2871,16 @@ const EN_PHRASES=[
   ["Çevrim İçi Yarış","Online Race"],
   ["Adın","Your name"],
   ["Adını yaz","Type your name"],
+  ["YARIŞ DIŞI","RETIRED"],
+  ["Yarışı İzle","Watch the Race"],
+  ["Sonuca Geç","Skip to Result"],
+  ["Yarış tamamlanıyor… ","Finishing the race… "],
+  ["Neden: ","Cause: "],
+  [" · kurtarma aracı aracını garaja götürüyor"," · the recovery truck is taking your car to the garage"],
+  ["DAMALI BAYRAK","CHEQUERED FLAG"],
+  [" · en iyi tur "," · best lap "],
+  [" · iyi iş, aracı pite getir"," · good job, bring the car home"],
+  [" · yarış dışı"," · retired"],
   ["Erken bastın · gazı bırakıp yeniden bas","Too early · release the throttle and press again"],
   ["TELSİZ · YARIŞ MÜHENDİSİ","RADIO · RACE ENGINEER"],
   [" · ön: "," · ahead: "],
@@ -3185,6 +3249,7 @@ function togglePause(){
   if(AU.ctx){ if(R.paused) AU.ctx.suspend(); else AU.ctx.resume(); }
 }
 function toMenu(keepNet){
+  R.ff=false; show('dnf',false);
   keepNet=keepNet===true&&!!NET.role; if(NET.role&&!keepNet) netLeave();
   NET.menu=false; show('netTag',false);
   if(R.rep) endReplay();
@@ -3197,6 +3262,7 @@ function toMenu(keepNet){
 }
 // Podyum töreni: ilk üç pilot pit binasının çatısındaki podyuma çıkar
 function startPodium(){
+  R.ff=false; show('dnf',false);
   NET.menu=false; show('pause',false);
   R.state='podium'; R.podT=0; rankCars(); R.final=classify();
   show('lights',false); show('touch',false); show('split',false); show('flag',false); $('huds').classList.add('hidden');
@@ -3204,11 +3270,16 @@ function startPodium(){
   top.forEach((e,k)=>{ const f=podFigs[k]; if(!f) return; f.group.visible=true; f.group.position.set(P.spots[k].x,P.spots[k].y,P.spots[k].z); f.torso.color.set(e.c.team.c1); f.arms.color.set(e.c.team.c1); f.cap.color.set(e.c.team.c2); });
   for(const k of ord){ const e=top[k]; if(e) html+='<div class="pcard '+cls[k]+(e.c.human>=0?' me':'')+'"><b>'+(k+1)+'</b><span>'+e.c.name+'</span><small>'+e.c.team.name+'</small></div>'; }
   $('podCards').innerHTML=html; show('podium',true);
+  $('podMe').innerHTML=LP().map(q=>{ const k=R.final.findIndex(e=>e.c===q),e=R.final[k]; if(k<0||k<3) return ''; const pts=e.out?0:(POINTS[k]||0);
+    return '<span>'+cleanText(q.name,12)+' · P'+(k+1)+(e.out?' · yarış dışı':'')+(pts?' · +'+pts+' puan':'')+'</span>'; }).join('');
   if(confetti) confetti.visible=true;
   playFanfare();
 }
 function hidePodium(){ show('podium',false); for(const f of podFigs) f.group.visible=false; if(confetti) confetti.visible=false; $('huds').classList.remove('hidden'); }
 function updatePodium(dt){
+  if(R.podT>2.2&&R.podT<11&&TR.podium){ const Q=TR.podium.spots,w=Q[0];            // şampanya: ikinci ve üçüncü, birinciye doğru püskürtür
+    for(const k of [1,2]){ const o=Q[k]; if(!o||!podFigs[k]||!podFigs[k].group.visible) continue; const dx=w.x-o.x,dz=w.z-o.z,d=Math.hypot(dx,dz)||1;
+      for(let n=0;n<2;n++) fxEmit(o.x,o.y+1.5,o.z,dx/d*(2.2+Math.random()*1.6)+(Math.random()-0.5),3.2+Math.random()*2,dz/d*(2.2+Math.random()*1.6)+(Math.random()-0.5),0.8+Math.random()*0.3,0.3,0.9,0xfff4c2); } }
   if(!confetti) return; const P=TR.podium;
   for(const q of confPts){
     q.y-=q.v*dt; q.a+=q.w*dt; q.x+=Math.sin(q.a)*0.4*dt;
@@ -3220,6 +3291,7 @@ function updatePodium(dt){
   const j=Math.abs(Math.sin(R.podT*5))*0.12; if(podFigs[0]) podFigs[0].group.position.y=P.spots[0].y+j;      // birinci sevinçten zıplar
 }
 function showResults(){
+  R.ff=false; show('dnf',false);
   NET.menu=false; show('pause',false);
   R.state='results'; hidePodium(); show('bGoRace',false);
   const sea=seasonRace&&R.mode==='career'&&!!save.season,net=!!NET.role; show('bAgain',!sea&&!net); show('bSeaNext',sea); show('bResMenu',!net); show('bResReplay',!net); show('bNetLobby',net);
@@ -3322,6 +3394,8 @@ function bindUI(){
   $('bAgain').addEventListener('click',()=>startRace(R.mode==='quali'?'career':R.mode));
   $('bGoRace').addEventListener('click',()=>beginRace('career',R.gridNext));
   $('bResMenu').addEventListener('click',()=>toMenu());
+  $('bDnfWatch').addEventListener('click',()=>{ R.dnfPick=true; });
+  $('bDnfSkip').addEventListener('click',()=>{ R.dnfPick=true; R.ff=true; });
   $('bPodSkip').addEventListener('click',()=>{ if(R.state==='podium') showResults(); });
   window.addEventListener('resize',()=>{ renderer.setSize(window.innerWidth,window.innerHeight,false); });
 }
@@ -3354,7 +3428,7 @@ const AS=c=>(R.mode==='net'&&NET.cfg&&c.human>=0&&NET.cfg.players[c.human]&&NET.
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 // Yavaş eşitlenen alanlar: [ad, tür, alt, üst, yalnızca oyuncu araçları]. n sayı, n0 sayı ya da boş, b mantıksal, i tam sayı, s metin, ab/an/ah diziler
 const NET_CAR=[['lapStart','n'],['bestLap','n'],['lastLap','n'],['finished','b'],['finishTime','n'],['fProg','n'],['penalty','n'],['maxLap','i',-1,99],
-  ['tyre','i',0,4],['nextTyre','i',0,4],['stops','i',0,99],['used','ab',5],['hist','ah'],['pitT','r'],['pitDur','n'],['pitWork','n'],['pitCall','b'],['pitNote','s'],['pitPhase','i',0,9],['served','b'],
+  ['tyre','i',0,4],['nextTyre','i',0,4],['stops','i',0,99],['used','ab',5],['hist','ah'],['pitT','r'],['pitDur','n'],['pitWork','n'],['pitCall','b'],['towLat','r0'],['pitNote','s'],['pitPhase','i',0,9],['served','b'],
   ['dmg','r'],['out','b'],['gone','b'],['hide','b'],['outT','n'],['outWhy','s'],['failing','b'],['spinT','r'],['bot','b'],
   ['wear','r',0,0,1],['fuel','r',0,0,1],['temp','r',0,0,1],['ers','r',0,0,1],['slip','r',0,0,1],['gripK','r',0,0,1],['secLast','an',3,0,1],['secCol','an',3,0,1],['delta','r0',0,0,1]];
 const NET_R=[['goT','n'],['red','b'],['redCount','i',0,9],['scCount','i',0,99],['dnf','i',0,20],['yellow','b'],['leaderDone','b'],['rain','r'],['wet','r'],['wxOn','b'],['mustPit','b']];
@@ -3742,11 +3816,13 @@ function netBindUI(){
 }
 
 /* ============================ ANA DÖNGÜ ============================ */
-let last=0,acc=0,lightsShown=false,flagShown='';
+let last=0,acc=0,lightsShown=false,flagShown='',dnfShown='';
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.1,Math.max(0,(now-last)/1000)); last=now;
-  if(inRace()&&!R.paused){
+  if(inRace()&&!R.paused&&R.ff){                      // yarışın kalanı hızla tamamlanır
+    const t0=performance.now(); let n=0; while(inRace()&&n<6000&&performance.now()-t0<14){ simStep(PHYS.dt); n++; } if(inRace()) rankCars();
+  } else if(inRace()&&!R.paused){
     readInput();
     if(NET.role==='guest') netGuestFrame(dt);              // konuk: benzetim yok, oda sahibinden gelen görüntü yansıtılır
     else { acc+=dt; let n=0;
@@ -3796,6 +3872,11 @@ function frame(now){
   }
   const fs=(!inRace()||R.rep)?'':R.red?'red':R.neut?(R.neut.type==='form'?'form':(R.neut.type==='sc'?'sc':'vsc')):(R.yellow&&R.started&&!R.quali?'yel':'');
   if(fs!==flagShown){ flagShown=fs; const el=$('flag'); el.className=fs?(fs==='red'?'':'yl'):'hidden'; el.firstElementChild.textContent={red:'KIRMIZI BAYRAK',sc:'GÜVENLİK ARACI · GEÇMEK YASAK',vsc:'SANAL GÜVENLİK ARACI',form:'ISINMA TURU · GEÇMEK YASAK',yel:'SARI BAYRAK'}[fs]||''; }
+  { const p0=R.players[0],dn=inRace()&&R.mode==='career'&&!R.rep&&!!p0&&p0.out&&(R.ff||!R.dnfPick);
+    if(dn&&!R.ff&&p0.gone) R.dnfPick=true;                         // araç götürüldü: kendiliğinden izleyici moduna geç
+    const key=!dn?'':(R.ff?'ff'+Math.max(0,R.order[0]?R.order[0].lap+1:0):'q');
+    if(key!==dnfShown){ dnfShown=key; show('dnf',!!key); if(key){ show('dnfBtns',!R.ff);
+      $('dnfWhy').textContent=R.ff?'Yarış tamamlanıyor… · tur '+clamp(R.order[0].lap+1,1,R.laps)+'/'+R.laps:'Neden: '+p0.outWhy+' · tur '+clamp(p0.lap+1,1,R.laps)+'/'+R.laps+' · kurtarma aracı aracını garaja götürüyor'; } } }
   padMeta();
   updateAudio();
 }
