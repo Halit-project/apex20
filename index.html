@@ -11,6 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2307080d'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='900' font-style='italic' font-size='34' text-anchor='middle' fill='%23ff5a1f'%3E20%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://0.peerjs.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="canonical" href="https://halit-project.github.io/apex20/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Apex 20">
@@ -262,7 +263,7 @@ body.touch #lights{top:19%}
   <button class="btn" id="bOnline">Çevrim İçi · Arkadaşınla Yarış</button>
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
-  <div id="ver">Sürüm 19</div>
+  <div id="ver">Sürüm 20</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -2684,7 +2685,7 @@ const EN_PHRASES=[
   ["Odaya bağlanılıyor…","Connecting to room…"],
   ["Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.","Could not load the connection library. Check your internet connection."],
   ["Oda bulunamadı. Kodu kontrol et; oda sahibinin odası açık olmalı.","Room not found. Check the code; the host must have the room open."],
-  ["Bağlanılamadı. Ağın doğrudan bağlantıya izin vermiyor olabilir; başka bir ağ dene.","Could not connect. Your network may block direct connections; try another network."],
+  ["Odaya bağlanılamadı. Kodu ve odanın açık olduğunu kontrol et; yine olmazsa ağın doğrudan bağlantıya izin vermiyor olabilir.","Could not connect to the room. Check the code and that the room is open; if it still fails, your network may block direct connections."],
   ["Oda dolu (en çok 4 oyuncu).","Room is full (4 players max)."],
   ["Bu odada yarış sürüyor; bitince tekrar dene.","A race is running in this room; try again when it ends."],
   ["Oyun sürümleri farklı: iki taraf da sayfayı yenilesin.","Game versions differ: both sides should reload the page."],
@@ -3158,7 +3159,9 @@ function bindUI(){
    oda sahibinden gelen anlık görüntüleri ekrana yansıtır. Bağlantı: PeerJS (WebRTC veri kanalı), yalnızca bu
    ekran açılınca yüklenir. Ağdan gelen her değer kullanılmadan önce türüne ve sınırına göre denetlenir. */
 const NET_CFG={
-  lib:'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+  lib:'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',            // 1. yol: PeerJS
+  lib2:'https://cdn.jsdelivr.net/npm/trystero@0.21.8/+esm',           // 2. yol: Trystero (Nostr aktarıcıları)
+  appId:'apex20-yaris',
   prefix:'apex20-oda-', proto:1,
   max:4, seats:[8,9,10,11],   // en çok oyuncu ve oturdukları pilot koltukları (GRID_ORDER indeksi)
   snapEvery:4,                // kaç fizik adımında bir anlık görüntü (120/4 = saniyede 30)
@@ -3170,7 +3173,7 @@ const NET_CFG={
   alphabet:'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', codeLen:5,
 };
 const NET={ role:'', phase:'', ready:false, me:0, peer:null, host:null, code:'', players:[], names:[], set:null, cfg:null,
-            tick:0, hs:'', buf:[], play:null, ev:[], lastR:{}, lastC:[], lastIn:[0,0,0,0], menu:false, bg:0, bgLast:0, pingT:0, rtt:-1, joinT:0, hostT:0, warm:null, myName:'' };
+            tick:0, hs:'', buf:[], play:null, ev:[], lastR:{}, lastC:[], lastIn:[0,0,0,0], menu:false, bg:0, bgLast:0, pingT:0, rtt:-1, joinT:0, hostT:0, warm:null, myName:'', libs:null, libP:null };
 // Yerel oyuncu(lar): çevrim içi yarışta yalnızca bu cihazdaki oyuncu
 const LP=()=>(NET.role&&R.mode==='net')?[R.players[NET.me]].filter(Boolean):R.players;
 // Sürüş yardımcıları: çevrim içi yarışta her oyuncunun kendi ayarı geçerlidir
@@ -3197,14 +3200,66 @@ function netDec(sp,v,cur){
   if(t==='ah') return v.slice(0,12).filter(k=>TYRES.some(q=>q.key===k));
   return cur;
 }
-function netLib(){ return window.__ApexPeer||window.Peer||(window.peerjs&&window.peerjs.Peer)||null; }
+/* ---- bağlantı altyapısı: iki bağımsız yol birden ----
+   Tek bir ücretsiz eşleştirme sunucusuna bağlı kalmamak için oda iki yoldan aynı anda açılır:
+   1) PeerJS bulut sunucusu, 2) Trystero (açık Nostr aktarıcıları). Hangisi çalışıyorsa bağlantı ondan kurulur. */
+class NetEm{ constructor(){ this.h={}; } on(e,f){ (this.h[e]||(this.h[e]=[])).push(f); return this; } emit(e,...a){ for(const f of (this.h[e]||[]).slice()){ try{ f(...a); }catch(x){ console.error(x); } } } }
+// Trystero odasını PeerJS'e benzer bir arayüze sarar (oda sahibi kendini duyurur, konuk ona bağlanır)
+function netTrysteroPeer(joinRoom){
+  class TConn extends NetEm{ constructor(send,pid){ super(); this._s=send; this.pid=pid; this.open=false; }
+    send(m){ if(!this.open||!this.pid) return; try{ const r=this._s(m,this.pid); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+    close(){ if(!this.open) return; this.open=false; this.emit('close'); } }
+  return class TPeer extends NetEm{
+    constructor(id){ super(); this.id=id||''; this.rooms=[]; this.conns={}; this._open=false;
+      Promise.resolve().then(()=>{ try{ if(id) this._hostRoom(id); this._open=true; this.emit('open',this.id); }catch(e){ this.emit('error',{type:'server-error'}); } }); }
+    _room(name){ const room=joinRoom({appId:NET_CFG.appId},name); this.rooms.push(room); return room; }
+    _hostRoom(id){ const room=this._room(id),act=room.makeAction('m'),send=act[0],get=act[1];
+      room.onPeerJoin(pid=>{ try{ const r=send({__h:1},pid); if(r&&r.catch) r.catch(()=>{}); }catch(e){} });
+      get((d,pid)=>{ if(!d||typeof d!=='object'||d.__h) return; let c=this.conns[pid]; if(!c){ c=this.conns[pid]=new TConn(send,pid); c.open=true; this.emit('connection',c); } c.emit('data',d); });
+      room.onPeerLeave(pid=>{ const c=this.conns[pid]; if(c){ delete this.conns[pid]; c.close(); } }); }
+    connect(dest){ const room=this._room(dest),act=room.makeAction('m'),c=new TConn(act[0],null);
+      act[1]((d,pid)=>{ if(!d||typeof d!=='object') return; if(d.__h){ if(!c.pid){ c.pid=pid; c.open=true; c.emit('open'); } return; } if(pid===c.pid) c.emit('data',d); });
+      room.onPeerLeave(pid=>{ if(pid===c.pid) c.close(); }); return c; }
+    reconnect(){}
+    destroy(){ for(const k in this.conns) this.conns[k].close(); for(const r of this.rooms){ try{ r.leave(); }catch(e){} } this.rooms=[]; }
+  };
+}
+// Birden çok altyapıyı tek Peer gibi gösterir: ilk açılan yeter, bağlantı ilk kurulan yoldan yürür
+class NetMultiConn extends NetEm{
+  constructor(){ super(); this.c=null; this.open=false; this.all=[]; }
+  add(c){ this.all.push(c);
+    c.on('open',()=>{ if(this.c){ if(c!==this.c){ try{ c.close(); }catch(e){} } return; } this.c=c; this.open=true; this.emit('open'); });
+    c.on('data',d=>{ if(this.c===c) this.emit('data',d); });
+    const end=()=>{ if(this.c===c&&this.open){ this.open=false; this.emit('close'); } }; c.on('close',end); c.on('error',end); }
+  send(m){ if(this.c) this.c.send(m); }
+  close(){ this.open=false; for(const c of this.all){ try{ c.close(); }catch(e){} } }
+}
+class NetMultiPeer extends NetEm{
+  constructor(id,libs){ super(); this.id=id; this.opened=false; let dead=0; this.subs=[];
+    for(const P of libs){ let q; try{ q=new P(id,{debug:0}); }catch(e){ continue; } this.subs.push(q);
+      q.on('open',()=>{ q._ok=true; if(!this.opened){ this.opened=true; this.emit('open',id); } });
+      q.on('connection',c=>this.emit('connection',c));
+      q.on('disconnected',()=>{ try{ q.reconnect(); }catch(e){} });
+      q.on('error',e=>{ if(e&&e.type==='peer-unavailable'){ if(this.subs.filter(z=>!z._dead).length===1) this.emit('error',e); return; }      // tek yol varsa "oda yok" kesindir
+        if(q._ok||q._dead) return; q._dead=true; if(++dead>=this.subs.length&&!this.opened) this.emit('error',e); }); }      // bir yol bozuksa diğeriyle sürer
+    if(!this.subs.length) setTimeout(()=>this.emit('error',{type:'server-error'}),0);
+  }
+  connect(dest,opt){ const mc=new NetMultiConn();
+    for(const q of this.subs){ if(q._dead) continue; const go=()=>{ if(mc.c||q._dead) return; try{ mc.add(q.connect(dest,opt)); }catch(e){} }; if(q._ok) go(); else q.on('open',go); }
+    return mc; }
+  reconnect(){}
+  destroy(){ for(const q of this.subs){ try{ q.destroy(); }catch(e){} } }
+}
+function netLib(){ const L=NET.libs; return (L&&L.length)?function(id){ return new NetMultiPeer(id,L); }:null; }
 function netLoadLib(){
-  return new Promise((res,rej)=>{
-    if(netLib()) return res();
-    const sc=document.createElement('script'); sc.src=NET_CFG.lib; sc.async=true;
-    sc.onload=()=>netLib()?res():rej(new Error('lib')); sc.onerror=()=>rej(new Error('lib'));
-    document.head.appendChild(sc);
-  });
+  if(NET.libP) return NET.libP;
+  const W=window,test=W.__ApexPeer||W.__ApexJoinRoom;
+  if(test){ NET.libs=[]; if(W.__ApexPeer) NET.libs.push(W.__ApexPeer); if(W.__ApexJoinRoom) NET.libs.push(netTrysteroPeer(W.__ApexJoinRoom)); return NET.libP=Promise.resolve(); }      // deneme düzeneği
+  const a=new Promise(res=>{ const sc=document.createElement('script'); sc.src=NET_CFG.lib; sc.async=true;
+    sc.onload=()=>res(W.Peer||(W.peerjs&&W.peerjs.Peer)||null); sc.onerror=()=>res(null); document.head.appendChild(sc); setTimeout(()=>res(null),8000); });
+  const b=Promise.race([import(NET_CFG.lib2).then(m=>m&&m.joinRoom?netTrysteroPeer(m.joinRoom):null,()=>null),new Promise(res=>setTimeout(()=>res(null),8000))]);
+  const pr=Promise.all([a,b]).then(r=>{ NET.libs=r.filter(Boolean); if(!NET.libs.length){ NET.libP=null; throw new Error('lib'); } });
+  return NET.libP=pr;
 }
 function netSendTo(conn,m){ try{ if(conn&&conn.open) conn.send(m); }catch(e){} }
 function netTo(k,m){ const q=NET.players[k]; if(q) netSendTo(q.conn,m); }
@@ -3215,7 +3270,7 @@ function netMyName(){ const n=cleanName($('onName').value); if(n!==save.name){ s
 const netMyAs=()=>({tc:!!save.tc,abs:!!save.abs,bAssist:!!save.bAssist});
 function netCode(){ let c=''; for(let k=0;k<NET_CFG.codeLen;k++) c+=NET_CFG.alphabet[Math.random()*NET_CFG.alphabet.length|0]; return c; }
 const NET_ERR={ lib:'Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.', none:'Oda bulunamadı. Kodu kontrol et; oda sahibinin odası açık olmalı.',
-  time:'Bağlanılamadı. Ağın doğrudan bağlantıya izin vermiyor olabilir; başka bir ağ dene.', full:'Oda dolu (en çok 4 oyuncu).', race:'Bu odada yarış sürüyor; bitince tekrar dene.',
+  time:'Odaya bağlanılamadı. Kodu ve odanın açık olduğunu kontrol et; yine olmazsa ağın doğrudan bağlantıya izin vermiyor olabilir.', full:'Oda dolu (en çok 4 oyuncu).', race:'Bu odada yarış sürüyor; bitince tekrar dene.',
   ver:'Oyun sürümleri farklı: iki taraf da sayfayı yenilesin.', bye:'Oda sahibi odayı kapattı.', lost:'Oda sahibiyle bağlantı koptu.', srv:'Eşleştirme sunucusuna ulaşılamadı. Biraz sonra tekrar dene.', code:'Oda kodu 5 karakter olmalı.' };
 
 /* ---- eşleştirme sunucusuna ön bağlantı ----
