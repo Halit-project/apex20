@@ -309,7 +309,7 @@ body.touch #lights{top:19%}
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
   <div id="board"></div>
-  <div id="ver">Sürüm 30</div>
+  <div id="ver">Sürüm 31</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -346,11 +346,10 @@ body.touch #lights{top:19%}
   <h2>Çevrim İçi Yarış</h2>
   <div id="onHome">
     <div class="opt"><label>Adın</label><input class="txt" type="text" id="onName" maxlength="10" autocomplete="off" spellcheck="false" data-ph="Adını yaz"></div>
-    <button class="btn big" id="bQuick">Yarış Bul</button>
     <div id="onRooms"></div>
     <button class="btn" id="bHost">Arkadaşlarınla Oda Kur</button>
     <div class="row"><input class="txt" type="text" id="onCode" maxlength="5" autocomplete="off" spellcheck="false" data-ph="ODA KODU"><button class="btn" id="bJoin">Odaya Katıl</button></div>
-    <p class="note">Yarış Bul seni bekleyen oyuncuların yanına koyar; ikinci oyuncu gelince geri sayım başlar ve yarış kendiliğinden başlar. Arkadaşlarınla oynamak için oda kur ve kodu yolla. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.</p>
+    <p class="note">Oda kur ve kodu arkadaşlarına yolla ya da açık odalardan birine katıl. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.</p>
   </div>
   <div id="onLobby" class="hidden">
     <div class="codeBox"><span class="note">Oda kodu</span><b id="onCodeShow">·····</b><button class="btn sm" id="bCopy">Kodu Kopyala</button></div>
@@ -2993,14 +2992,13 @@ const EN_PHRASES=[
   ["Adın","Your name"],
   ["Adını yaz","Type your name"],
   ["Oyuncu bekleniyor · ikinci oyuncu gelince geri sayım başlar","Waiting for players · the countdown starts when a second player arrives"],
-  ["Yarış Bul","Find Race"],
-  ["Arkadaşlarınla Oda Kur","Create Room for Friends"],
+    ["Arkadaşlarınla Oda Kur","Create Room for Friends"],
   ["Açık odalar","Open rooms"],
   ["Katıl","Join"],
   ["Herkese Aç","Make Public"],
   ["Herkese Açık ✓","Public ✓"],
   [" · oda herkese açık: listede görünüyor, isteyen katılabilir"," · room is public: listed, anyone can join"],
-  ["Şu an bekleyen yok · Yarış Bul seni sıraya alır","Nobody is waiting right now · Find Race puts you in the queue"],
+  ["Şu an açık oda yok","No open rooms right now"],
   ["Oda listesine ulaşılamadı","Could not reach the room list"],
   ["Eşleşme aranıyor…","Looking for a match…"],
   ["Zaman Denemesi · Rekor Turu","Time Trial · Record Lap"],
@@ -3062,7 +3060,7 @@ const EN_PHRASES=[
   ["Kodu Kopyala","Copy Invite"],
   ["Yarışı Başlat","Start Race"],
   ["Geri","Back"],
-  ["Yarış Bul seni bekleyen oyuncuların yanına koyar; ikinci oyuncu gelince geri sayım başlar ve yarış kendiliğinden başlar. Arkadaşlarınla oynamak için oda kur ve kodu yolla. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.","Find Race puts you with waiting players; a countdown starts when a second player arrives and the race starts by itself. To play with friends, create a room and send them the code. Up to 20 players join a race; the AI drives the remaining cars. The race runs on the host's computer, so the host must keep the tab open and in front. Browsers connect directly to each other; some school, office and mobile networks block this."],
+  ["Oda kur ve kodu arkadaşlarına yolla ya da açık odalardan birine katıl. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.","Create a room and send the code to your friends, or join one of the open rooms. Up to 20 players join a race; the AI drives the remaining cars. The race runs on the host's computer, so the host must keep the tab open and in front. Browsers connect directly to each other; some school, office and mobile networks block this."],
   ["Oda kuruluyor…","Creating room…"],
   ["Odaya bağlanılıyor…","Connecting to room…"],
   ["Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.","Could not load the connection library. Check your internet connection."],
@@ -4041,13 +4039,8 @@ function roomsFetch(then){
 }
 function roomsRender(){
   const el=$('onRooms'); if(!el) return;
-  el.innerHTML='<b>Açık odalar</b>'+(ROOMS.list.length?ROOMS.list.map(r=>'<div><span>'+r.n+' · '+TRACKS[r.tr].name+' · '+r.laps+' tur · '+r.p+'/'+NET_CFG.max+' oyuncu</span><button class="btn sm" data-c="'+r.code+'">Katıl</button></div>').join(''):'<small>'+(boardOnline()?'Şu an bekleyen yok · Yarış Bul seni sıraya alır':'Oda listesine ulaşılamadı')+'</small>');
+  el.innerHTML='<b>Açık odalar</b>'+(ROOMS.list.length?ROOMS.list.map(r=>'<div><span>'+r.n+' · '+TRACKS[r.tr].name+' · '+r.laps+' tur · '+r.p+'/'+NET_CFG.max+' oyuncu</span><button class="btn sm" data-c="'+r.code+'">Katıl</button></div>').join(''):'<small>'+(boardOnline()?'Şu an açık oda yok':'Oda listesine ulaşılamadı')+'</small>');
   for(const b of el.querySelectorAll('button')) b.addEventListener('click',()=>{ $('onCode').value=b.dataset.c; netJoin(); });
-}
-function roomQuick(){            // uygun oda varsa katıl, yoksa herkese açık oda kur
-  if(NET.role||ROOMS.quick) return; ROOMS.quick=true; netStatus('Eşleşme aranıyor…');
-  roomsFetch(()=>{ ROOMS.quick=false; if(NET.role) return; const r=ROOMS.list[0];
-    if(r){ $('onCode').value=r.code; netJoin(); } else { NET.pub=true; NET.auto=true; netHost(); } });
 }
 // Eşleşme odası (oda sahibi): ikinci oyuncu gelince geri sayım başlar, dolunca ya da süre bitince yarış başlar
 function netLobbyTick(){
@@ -4069,7 +4062,6 @@ function roomTick(){
 function netBindUI(){
   $('bHost').addEventListener('click',()=>netHost());
   $('bJoin').addEventListener('click',netJoin);
-  $('bQuick').addEventListener('click',roomQuick);
   $('bPub').addEventListener('click',()=>{ if(NET.role!=='host') return; NET.pub=!NET.pub; roomPublish(!NET.pub); netLobbyRender(); });
   if(boardOnline()&&!ROOMS.timer) ROOMS.timer=setInterval(roomTick,2500);
   $('bNetStart').addEventListener('click',netStart);
