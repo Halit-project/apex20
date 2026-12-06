@@ -4,7 +4,7 @@
 
 ![Apex 20](kapak.jpg)
 
-Tarayıcıda çalışan 3B açık tekerlekli yarış oyunu. Yirmi araç, beş pist, pit stop, yağmur, sezon modu.
+Tarayıcıda çalışan 3B açık tekerlekli yarış oyunu. Yirmi araç, beş pist, pit stop, yağmur, sezon modu, bölünmüş ekran ve oda koduyla çevrim içi yarış (en çok 4 oyuncu). Türkçe ve İngilizce.
 
 ## Oynamak
 

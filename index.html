@@ -158,6 +158,25 @@ body.touch .h-tower{display:none}
 #segTrack button{padding:8px 13px}
 #trackPrev{width:230px;height:115px;background:var(--pn);border-radius:10px;border:1px solid rgba(255,255,255,.12)}
 #ver{position:fixed;right:12px;bottom:8px;font-size:11px;color:var(--dim);letter-spacing:.1em}
+#segLang{position:absolute;right:12px;top:10px;margin:0}
+#segLang button{padding:6px 12px;min-width:0;font-size:12px}
+.btn small{display:block;font-style:normal;font-weight:600;text-transform:none;letter-spacing:.02em;font-size:11.5px;color:var(--dim);margin-top:3px;white-space:normal;max-width:420px}
+.btn.sm{min-width:140px;padding:9px 16px;font-size:13px}
+.txt{font:inherit;font-weight:700;color:var(--tx);background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:10px 14px;text-align:center;user-select:text;-webkit-user-select:text;touch-action:auto;width:210px}
+.txt:focus{outline:none;border-color:var(--acc)}
+#onCode{letter-spacing:.3em;text-transform:uppercase;width:170px}
+#onHome,#onLobby{display:flex;flex-direction:column;gap:14px;align-items:center}
+.codeBox{display:flex;flex-direction:column;align-items:center;gap:6px}
+.codeBox b{font-size:46px;line-height:1;letter-spacing:.22em;color:var(--acc2);user-select:text;-webkit-user-select:text}
+#onList{display:flex;flex-direction:column;gap:6px;min-width:280px}
+#onList div{display:flex;justify-content:space-between;gap:16px;background:rgba(255,255,255,.06);border-radius:6px;padding:7px 12px;font-weight:700}
+#onList div span{color:var(--dim);font-weight:600;font-size:12px}
+#onStat{min-height:16px;color:var(--acc2)}
+#online .note,#setup .note{max-width:520px;line-height:1.5}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;width:100%}
+.how div{background:rgba(255,255,255,.05);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:#d9d6e0}
+.how b{display:block;color:var(--acc2);font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+#netTag{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:12;font-size:11px;color:var(--dim);letter-spacing:.08em;pointer-events:none;text-shadow:0 1px 3px #000}
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:#b3261e;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;max-width:90vw;display:none}
 #split{position:fixed;left:0;right:0;top:50%;height:2px;background:#000;z-index:11}
 #lights{position:fixed;left:50%;top:9%;transform:translateX(-50%);z-index:12;display:flex;gap:10px;background:#0a0a0e;padding:10px 14px;border-radius:12px;border:1px solid #2a2a33}
@@ -220,24 +239,66 @@ body.touch #lights{top:19%}
 </div>
 
 <div id="menu" class="screen">
+  <div class="seg" id="segLang"><button data-v="tr">TR</button><button data-v="en">EN</button></div>
   <div class="logo">APEX<b>20</b></div>
   <p class="tag">Yirmi araç · tek çizgi · gün batımında yarış</p>
-  <div class="opts">
-    <div class="opt"><label>Pist</label><div class="seg" id="segTrack"></div></div>
-    <div class="opt"><label>Tur Sayısı</label><div class="seg" id="segLaps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button><button data-v="20">20</button></div></div>
-    <div class="opt"><label>Sıralama Turu</label><div class="seg tog" id="segQuali"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div></div>
-    <div class="opt"><label>Başlangıç Lastiği</label><div class="seg" id="segTyre"><button data-v="0">Yumuşak</button><button data-v="1">Orta</button><button data-v="2">Sert</button></div></div>
-    <div class="opt"><label>Zorluk</label><div class="seg" id="segDiff"><button data-v="kolay">Kolay</button><button data-v="normal">Normal</button><button data-v="zor">Zor</button></div></div>
-    <div class="opt"><label>Hava</label><div class="seg" id="segWx"><button data-v="kuru">Kuru</button><button data-v="yagmur">Yağmur</button><button data-v="degisken">Değişken</button></div></div>
-  </div>
   <button class="btn big" id="bCareer">Kariyer Yarışı</button>
   <button class="btn" id="bSeason">Sezon · Şampiyona</button>
   <button class="btn" id="bSplit">Bölünmüş Ekran · 2 Oyuncu</button>
-  <button class="btn ghost" id="bSettings">Ayarlar</button>
-  <canvas id="trackPrev" width="460" height="230"></canvas>
+  <button class="btn" id="bOnline">Çevrim İçi · Arkadaşınla Yarış</button>
+  <button class="btn" id="bSetup">Başlangıç Ayarları<small id="setupSum"></small></button>
+  <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
-  <div id="ver">Sürüm 17</div>
+  <div id="ver">Sürüm 18</div>
 </div>
+
+<div id="setup" class="screen hidden"><div class="panel">
+  <h2>Başlangıç Ayarları</h2>
+  <div class="opt"><label>Pist</label><div class="seg" id="segTrack"></div></div>
+  <canvas id="trackPrev" width="460" height="230"></canvas>
+  <div class="note" id="trackInfo"></div>
+  <div class="opts">
+    <div class="opt"><label>Tur Sayısı</label><div class="seg" id="segLaps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button><button data-v="20">20</button></div></div>
+    <div class="opt"><label>Zorluk</label><div class="seg" id="segDiff"><button data-v="kolay">Kolay</button><button data-v="normal">Normal</button><button data-v="zor">Zor</button></div></div>
+    <div class="opt"><label>Hava</label><div class="seg" id="segWx"><button data-v="kuru">Kuru</button><button data-v="yagmur">Yağmur</button><button data-v="degisken">Değişken</button></div></div>
+    <div class="opt"><label>Başlangıç Lastiği</label><div class="seg" id="segTyre"><button data-v="0">Yumuşak</button><button data-v="1">Orta</button><button data-v="2">Sert</button></div></div>
+    <div class="opt"><label>Sıralama Turu</label><div class="seg tog" id="segQuali"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div></div>
+    <div class="opt"><label>Isınma Turu</label><div class="seg tog" id="segForm"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div></div>
+  </div>
+  <p class="note">Bu ayarlar Kariyer, Sezon, Bölünmüş Ekran ve çevrim içi odalar için geçerlidir. Sıralama turu yalnızca Kariyer ve Sezonda, ısınma turu Kariyer ve Bölünmüş Ekranda yapılır.</p>
+  <button class="btn big" id="bSetupBack">Tamam</button>
+</div></div>
+
+<div id="howto" class="screen hidden"><div class="panel">
+  <h2>Nasıl Oynanır</h2>
+  <div class="how">
+    <div><b>Sürüş</b>W / S ya da ↑ / ↓ ile gaz ve fren, A / D ya da ← / → ile direksiyon. Telefonda solda direksiyon, sağda gaz ve fren. Viraja girmeden önce, araç düzken frenle.</div>
+    <div><b>DRS ve ERS</b>Öndeki araca 1 saniyeden yakınsan ana düzlükte DRS hazır olur: Shift ile aç. ERS ek güçtür: E tuşunu basılı tut; frenlerken yeniden dolar.</div>
+    <div><b>Lastik ve pit</b>Lastik aşındıkça tutunma düşer. Pite start-finiş düzlüğünden önce sağdan girilir; araç kutusunda kendiliğinden durur. Takılacak lastiği Q ile seç. 5 tur ve üstü yarışlarda en az bir pit ve iki farklı lastik zorunlu.</div>
+    <div><b>Bayraklar ve cezalar</b>Işıklar sönmeden kalkma. Sarı bayrakta ve güvenlik aracında geçmek yasak. Pist dışına çıkarsan önce uyarı, sonra süre cezası alırsın.</div>
+    <div><b>Hasar</b>Sert kazalar aracı hasarlar; hasar pitte onarılır. Hasar %100 olursa yarış dışı kalır, yarışı izleyici olarak sürdürürsün: sol / sağ ile izlediğin pilotu değiştir.</div>
+    <div><b>Rakipler</b>Varga, Kessler ve Tunç rakipsizdir; gerçek hedef onların arkasındaki en iyi yer. Kamera C, arkaya bak B, piste dön R, duraklat ESC. Yardımcılar ve tüm tuşlar Ayarlar'da.</div>
+  </div>
+  <button class="btn big" id="bHowBack">Anladım</button>
+</div></div>
+
+<div id="online" class="screen hidden"><div class="panel">
+  <h2>Çevrim İçi Yarış</h2>
+  <div id="onHome">
+    <div class="opt"><label>Adın</label><input class="txt" type="text" id="onName" maxlength="10" autocomplete="off" spellcheck="false" data-ph="Adını yaz"></div>
+    <button class="btn big" id="bHost">Oda Kur</button>
+    <div class="row"><input class="txt" type="text" id="onCode" maxlength="5" autocomplete="off" spellcheck="false" data-ph="ODA KODU"><button class="btn" id="bJoin">Odaya Katıl</button></div>
+    <p class="note">Biri oda kurar ve ekranda çıkan kodu arkadaşlarına yollar; bir odada en çok 4 oyuncu yarışır, kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.</p>
+  </div>
+  <div id="onLobby" class="hidden">
+    <div class="codeBox"><span class="note">Oda kodu</span><b id="onCodeShow">·····</b><button class="btn sm" id="bCopy">Kodu Kopyala</button></div>
+    <div id="onList"></div>
+    <div class="note" id="onSet"></div>
+    <div class="row"><button class="btn big" id="bNetStart">Yarışı Başlat</button><button class="btn" id="bNetSetup">Başlangıç Ayarları</button></div>
+  </div>
+  <div class="note" id="onStat"></div>
+  <button class="btn ghost" id="bOnBack">Geri</button>
+</div></div>
 
 <div id="settings" class="screen hidden"><div class="panel">
   <h2>Ayarlar</h2>
@@ -248,7 +309,6 @@ body.touch #lights{top:19%}
     <div class="opt"><label>ABS</label><div class="seg tog" id="segAbs"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div></div>
     <div class="opt"><label>İdeal Çizgi</label><div class="seg tog" id="segLine"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div></div>
     <div class="opt"><label>Fren Yardımı</label><div class="seg tog" id="segBa"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div></div>
-    <div class="opt"><label>Isınma Turu</label><div class="seg tog" id="segForm"><button data-v="1">Açık</button><button data-v="0">Kapalı</button></div></div>
   </div>
   <h3>Kontroller</h3>
   <div class="row2">
@@ -280,7 +340,7 @@ body.touch #lights{top:19%}
 </div></div>
 
 <div id="pause" class="screen hidden"><div class="panel">
-  <h2>Duraklatıldı</h2>
+  <h2 id="pauseTitle">Duraklatıldı</h2>
   <button class="btn big" id="bResume">Devam Et</button>
   <button class="btn" id="bReplay">Tekrar İzle · Son 25 sn</button>
   <button class="btn" id="bRestart">Yeniden Başlat</button>
@@ -292,11 +352,12 @@ body.touch #lights{top:19%}
   <h2 id="resTitle">Yarış Sonucu</h2>
   <div class="note" id="resNote"></div>
   <div id="resWrap"><table id="resTable"></table></div>
-  <div class="row"><button class="btn big hidden" id="bGoRace">Yarışa Başla</button><button class="btn big hidden" id="bSeaNext">Sezon Tablosu</button><button class="btn big" id="bAgain">Yeniden Yarış</button><button class="btn" id="bResReplay">Tekrar İzle</button><button class="btn" id="bResMenu">Ana Menü</button></div>
+  <div class="row"><button class="btn big hidden" id="bGoRace">Yarışa Başla</button><button class="btn big hidden" id="bSeaNext">Sezon Tablosu</button><button class="btn big" id="bAgain">Yeniden Yarış</button><button class="btn" id="bResReplay">Tekrar İzle</button><button class="btn big hidden" id="bNetLobby">Odaya Dön</button><button class="btn" id="bResMenu">Ana Menü</button></div>
 </div></div>
 
+<div id="netTag" class="hidden"></div>
 <div id="toast"></div>
-<div id="err"><div><b>Apex 20 başlatılamadı.</b><br>Three.js yüklenemedi ya da tarayıcın WebGL desteklemiyor.<br>three.module.js dosyasının index.html ile aynı klasörde olduğundan emin ol.</div></div>
+<div id="err"><div><b>Apex 20 başlatılamadı.</b><br>Three.js CDN'den yüklenemedi ya da tarayıcın WebGL desteklemiyor.<br>İnternet bağlantını kontrol edip sayfayı yenile.</div></div>
 <script>setTimeout(function(){ if(!window.__apexHazir) document.getElementById('err').style.display='flex'; },9000);</script>
 
 <script type="module">
@@ -390,7 +451,7 @@ const FLAG = { wallImpact:20, carImpact:15, maxPerRace:1, minGap:25, stopTime:4.
 
 const AI_CFG = {
   // Başlangıç sırasına (1..20) göre yetenek: 1. belirgin en güçlü; geri kalanların hepsi iyi birer pilot (0,92 → 0,70), fark küçük.
-  skill(pos){ return pos===1 ? 1 : 0.92 - 0.22*Math.pow((pos-2)/18,0.85); },
+  skill(pos){ return pos<=3 ? 1 : 0.92 - 0.22*Math.pow((pos-2)/18,0.85); },
   // [yetenek 0 değeri, yetenek 1 değeri]
   params: {
     topSpeed:   [0.935, 1.000],  // maksimum hız çarpanı
@@ -402,8 +463,10 @@ const AI_CFG = {
     attack:     [0.45,  0.92],   // atak agresifliği
     reaction:   [0.46,  0.16],   // start tepki süresi (sn)
   },
-  // 1. sıradaki pilot: oyuncunun aracından açıkça üstün bir araç + kusursuz sürüş → geçilmesi pratikte imkânsız
+  // İlk üç pilot (Varga, Kessler, Tunç): oyuncunun aracından açıkça üstün araç + kusursuz sürüş → geçilmeleri pratikte imkânsız.
+  // Arıza yapmaz, kazada yarış dışı kalmazlar. tiers: sırayla [tutunma, güç] çarpanları (aralarında küçük fark, kendi içlerinde sıra korunur).
   leader: { grip:1.12, power:1.12, brakeUse:0.97, react:0.14 },
+  elite: 3, tiers: [[1.12,1.12],[1.11,1.108],[1.10,1.096]],
   baseMargin: 0.90,              // yapay zekânın tutunma limitinden bıraktığı pay
   difficulty: {
     kolay:  { pace:0.955, top:0.975, mistake:1.6 },
@@ -546,7 +609,10 @@ function fmtTime(t){
 }
 
 const SAVE_KEY='apex20_kayit';
-const save={ bestLap:null, bestPos:null, rec:{}, track:0, vol:0.7, gfx:'orta', laps:5, diff:'normal', tyre:1, quali:true, tc:true, abs:true, line:false, bAssist:false, formation:false, weather:'kuru', season:null };
+// Oyuncu adı ve ağdan gelen metinler: yalnızca harf, rakam, boşluk ve birkaç işaret (HTML'e güvenle yazılabilsin)
+const cleanText=(v,n)=>String(v==null?'':v).replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû .,:;·+%()\/!?\-—]/g,'').slice(0,n||80);
+const cleanName=v=>cleanText(v,10).replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü _\-]/g,'').trim();
+const save={ bestLap:null, bestPos:null, rec:{}, track:0, vol:0.7, gfx:'orta', laps:5, diff:'normal', tyre:1, quali:true, tc:true, abs:true, line:false, bAssist:false, formation:false, weather:'kuru', season:null, lang:'tr', seenHow:false, name:'' };
 function loadSave(){
   try{
     const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
@@ -556,7 +622,9 @@ function loadSave(){
       if(typeof s.vol==='number') save.vol=clamp(s.vol,0,1);
       if(GFX[s.gfx]) save.gfx=s.gfx;
       if([3,5,10,20].includes(s.laps)) save.laps=s.laps;
-      for(const k of ['quali','tc','abs','line','bAssist','formation']) if(typeof s[k]==='boolean') save[k]=s[k];
+      for(const k of ['quali','tc','abs','line','bAssist','formation','seenHow']) if(typeof s[k]==='boolean') save[k]=s[k];
+      if(s.lang==='en'||s.lang==='tr') save.lang=s.lang;
+      if(typeof s.name==='string') save.name=cleanName(s.name);
       if(AI_CFG.difficulty[s.diff]) save.diff=s.diff;
       if([0,1,2].includes(s.tyre)) save.tyre=s.tyre;
       if(['kuru','yagmur','degisken'].includes(s.weather)) save.weather=s.weather;
@@ -712,14 +780,15 @@ const inDrsZone=s=> s>=TR.L-TRACK_CFG.drsBefore || s<=TRACK_CFG.drsAfter || (TR.
 const R={ state:'menu', mode:'career', laps:5, diff:'normal', cars:[], order:[], players:[], t:0, seqT:0, started:false,
           lightsOn:0, goDelay:1, leaderDone:false, endT:0, stepN:0, fastest:null, paused:false,
           rain:0, rainT:0, wet:0, wetProf:0, wxEv:[], wxOn:false };
-const INPUT=[{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false},{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false}];
+const INPUT=[{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false},{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false},{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false},{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false}];      // 0-1: yerel oyuncular; çevrim içi yarışta 0-3: odadaki oyuncular
 
+const elite=c=>c.human<0&&c.drv<AI_CFG.elite&&!c.isSC;
 function makeAI(pos){
   const sk=AI_CFG.skill(pos),D=AI_CFG.difficulty[R.diff],P=AI_CFG.params,f=k=>lerp(P[k][0],P[k][1],sk);
   const a={ skill:sk, top:f('topSpeed')*D.top, corner:f('corner')*D.pace, brakeUse:f('brakeUse'), sigma:f('brakeSigma'),
            mistake:f('mistake')*D.mistake, defense:f('defense'), attack:f('attack'), react:f('reaction')+Math.random()*0.1,
            off:0, delta:0, inBrake:false, wideT:0, wideSign:0, pass:null, passCool:0, stuck:0, defSide:0 };
-  if(pos===1){ const Ld=AI_CFG.leader; a.mistake=0; a.sigma=0; a.brakeUse=Ld.brakeUse; a.defense=1; a.attack=1; a.react=Ld.react;
+  if(pos<=AI_CFG.elite){ const Ld=AI_CFG.leader; a.mistake=0; a.sigma=0; a.brakeUse=Ld.brakeUse; a.defense=1; a.attack=1; a.react=Ld.react+0.02*(pos-1);
     a.corner=P.corner[1]*AI_CFG.difficulty.zor.pace; a.top=P.topSpeed[1]*AI_CFG.difficulty.zor.top; }   // lider zorluk seçiminden etkilenmez
   return a;
 }
@@ -742,7 +811,7 @@ const wxNeed=c=>R.wxOn&&wxWant(c)!==TYRES[c.tyre].cls;
 function slickFor(c){ const left=R.laps-Math.max(0,c.lap+1); return left<=4.4?0:(left<=8?1:2); }
 const wxTyre=(c,w)=>w?w+2:slickFor(c);
 function makeWeather(mode){
-  const W=WEATHER,est=R.laps*TR.L/52,r=Math.random,wx=save.weather;
+  const W=WEATHER,est=R.laps*TR.L/52,r=Math.random,wx=mode==='net'?NET.cfg.weather:save.weather;
   R.rain=R.rainT=0; R.wet=0; R.wxEv=[];
   if(mode==='demo'){ if(wx==='yagmur'){ R.rain=R.rainT=0.65; R.wet=0.6; } }
   else if(mode==='quali'){ if(wx==='yagmur'){ R.rain=R.rainT=0.5; R.wet=0.5; } }
@@ -852,7 +921,7 @@ function crash(c,other,sev){
   if(front&&!front.isSC) front.dmg=Math.min(1,front.dmg+0.4);
   if(hit.out||hit.isSC) return;
   if(hit.human>=0){ hit.dmg=Math.min(1,hit.dmg+RACE.crashDmg); if(hit.dmg<1) msgFor(hit,'Ağır hasar — pite gir, bir darbe daha yarış dışı bırakır',4,true); }      // oyuncu: hasar birikir, %100'de yarış biter
-  else if(hit.drv===0) hit.dmg=Math.min(0.95,hit.dmg+0.4);
+  else if(elite(hit)) hit.dmg=Math.min(0.95,hit.dmg+0.4);
   else { retire(hit,'kaza'); neutralize('sc'); }
 }
 function retire(c,why){
@@ -971,7 +1040,7 @@ function regrid(){
   for(const p of R.players) msgFor(p,'Yeniden start · P'+p.rank+' · taze lastikler',4);
 }
 function setupRace(mode,grid){
-  R.mode=mode; R.laps=(mode==='demo'||mode==='quali')?99:save.laps; R.diff=save.diff; R.cars=[]; R.t=0; R.seqT=0; R.started=false; R.lightsOn=0;
+  R.mode=mode; R.laps=(mode==='demo'||mode==='quali')?99:(mode==='net'?NET.cfg.laps:save.laps); R.diff=mode==='net'?NET.cfg.diff:save.diff; R.cars=[]; R.t=0; R.seqT=0; R.started=false; R.lightsOn=0;
   R.goDelay=0.8+Math.random()*1.4; R.leaderDone=false; R.endT=0; R.stepN=0; R.fastest=null; R.paused=false;
   R.mustPit=mode!=='quali'&&R.laps>=PIT.mandatoryFromLaps; R.tyreDirty=true; R.red=false; R.redT=0; R.redCount=0; R.goT=0; R.culprits=null;
   wxLook=-1; R.form=null; recReset();
@@ -979,24 +1048,24 @@ function setupRace(mode,grid){
   makeWeather(mode); if(R.wet>=WEATHER.ruleOff) R.mustPit=false;
   const sea=seasonRace&&!!save.season&&(mode==='career'||mode==='quali'),seat=sea?seatOf(save.season.team):9;
   const startWx=R.wet>=WEATHER.toWet?4:(R.wet>=WEATHER.toInter?3:-1);
-  const humans= mode==='split' ? {8:0,9:1} : mode==='demo' ? {} : {[seat]:0};       // pilot sırasına göre (GRID_ORDER indeksi)
+  const humans= mode==='split' ? {8:0,9:1} : mode==='demo' ? {} : mode==='net' ? Object.fromEntries(NET.cfg.players.map((q,i)=>[NET_CFG.seats[i],i])) : {[seat]:0};       // pilot sırasına göre (GRID_ORDER indeksi)
   const order=grid||Array.from({length:20},(_,k)=>k);
   for(let k=0;k<20;k++){
     const d=order[k],[ti,di]=GRID_ORDER[d],tm=TEAMS[ti],dr=tm.drivers[di],hp=humans[d],isH=hp!==undefined;
     const c=Object.assign(blankCar(),{ slot:k, drv:d, ti, team:tm, human:isH?hp:-1, rank:k+1,
-      name:isH?(mode==='split'?'OYUNCU '+(hp+1):'SEN'):dr.name, code:isH?(mode==='split'?'OY'+(hp+1):'SEN'):dr.code,
+      name:isH?(mode==='net'?NET.cfg.players[hp].name:(mode==='split'?'OYUNCU '+(hp+1):'SEN')):dr.name, code:isH?(mode==='net'?(NET.cfg.players[hp].name.replace(/[ _\-]/g,'').slice(0,3).toUpperCase()||'OY'+(hp+1)):(mode==='split'?'OY'+(hp+1):'SEN')):dr.code,
       ai:makeAI(d+1), boxS:PIT.firstBox+PIT.boxGap*ti, trace:new Float32Array((TR.N>>2)+2) });      // yetenek pilota bağlıdır, grid sırasına değil
     let plan=makePlan(ti,di,R.laps);
-    const lead=!isH&&d===0;
-    if(lead){ c.gripMul=AI_CFG.leader.grip; plan=R.laps<PIT.mandatoryFromLaps?{start:0,stops:[]}:(R.laps<=5?{start:0,stops:[{lap:2,t:1}]}:(R.laps<=10?{start:0,stops:[{lap:4,t:1}]}:{start:1,stops:[{lap:Math.round(R.laps*0.4),t:2}]})); }   // lider en iyi stratejiyle
-    c.tyre=isH?save.tyre:plan.start; c.plan=isH?[]:plan.stops;
+    const lead=!isH&&d<AI_CFG.elite;
+    if(lead){ c.gripMul=AI_CFG.tiers[d][0]; plan=R.laps<PIT.mandatoryFromLaps?{start:0,stops:[]}:(R.laps<=5?{start:0,stops:[{lap:2,t:1}]}:(R.laps<=10?{start:0,stops:[{lap:4,t:1}]}:{start:1,stops:[{lap:Math.round(R.laps*0.4),t:2}]})); }   // lider en iyi stratejiyle
+    c.tyre=isH?(mode==='net'?NET.cfg.players[hp].tyre:save.tyre):plan.start; c.plan=isH?[]:plan.stops;
     if(mode==='quali'){ c.tyre=0; c.plan=[]; c.fuel=0.05; }
     if(startWx>=0){ c.tyre=startWx; c.plan=[]; }                      // ıslak zeminde herkes yağmur lastiğiyle başlar
     if(isH&&sea){ c.gripMul=0.97+0.03*c.ai.skill; }                   // sezon: aracın gücü seçilen takıma göre
     c.wxJit=(isH||lead)?0:(Math.random()-0.5)*0.12*(1.3-c.ai.skill); c.wk=wetMul(c);
     c.used[c.tyre]=true; c.hist.push(TYRES[c.tyre].key);
     c.nextTyre=c.tyre===1?0:1; c.tGrip=tyreGrip(c); c.gripK=gripSlow(c);
-    c.power=isH?(sea?0.94+0.06*c.ai.skill:1):Math.pow(c.ai.top,3)*(lead?AI_CFG.leader.power:1);
+    c.power=isH?(sea?0.94+0.06*c.ai.skill:1):Math.pow(c.ai.top,3)*(lead?AI_CFG.tiers[d][1]:1);
     c.prof=buildProfile(c); if(isH) c.aprof=buildProfile(c,ASSIST_AI);
     placeOnGrid(c,k); c.sec=Math.min(2,Math.floor(c.s/(TR.L/3)));
     R.cars.push(c);
@@ -1039,7 +1108,7 @@ function stepCar(c,dt){
   // direksiyon: hız arttıkça daha yavaş tepki
   const sr=(sim?lerp(P.steerRateLow,P.steerRateHigh,clamp(av/80,0,1)):10)*(Math.abs(c.steerT)<Math.abs(c.steer)?1.6:1);
   c.steer+=clamp(c.steerT-c.steer,-sr*dt,sr*dt);
-  c.lock=sim&&!save.abs&&c.brk>0.9&&c.v>12;                 // ABS kapalı: sert frende tekerlek kilitlenir
+  c.lock=sim&&!AS(c).abs&&c.brk>0.9&&c.v>12;                 // ABS kapalı: sert frende tekerlek kilitlenir
   const el=!!TR.el,slope=el?(HY(c.x+Math.cos(c.h)*2,c.z+Math.sin(c.h)*2)-HY(c.x-Math.cos(c.h)*2,c.z-Math.sin(c.h)*2))/4:0;      // gidiş yönünde eğim
   const ld=el?clamp(1+av*av*TR.kv[c.idx]/9.81,0.55,1.5):1;                         // dikey yük: tepe üstünde hafifler, çukurda ağırlaşır
   const grip=(P.gripBase*ld+P.gripAero*av*av)*sf.grip*c.gripK*(c.surf?1-WEATHER.offTrack*R.wet:1);      // ıslakta kerb ve çim daha kaygan
@@ -1051,7 +1120,7 @@ function stepCar(c,dt){
   const brk=c.brk>0?(P.brakeBase+P.brakeAero*av*av)*c.brk*Math.max(sf.grip,0.5)*(c.lock?0.88:1)*c.wk:0;
   // çekiş kontrolü kapalı: gaz + viraj toplamı tutunmayı aşarsa arka kayar, fazlası spin
   let dBeta=0;
-  if(sim&&!save.tc&&c.v>4){
+  if(sim&&!AS(c).tc&&c.v>4){
     const lim=grip*1.03,dem=Math.hypot(fwd,latAcc),b0=c.beta;
     if(c.thr>0.5&&dem>lim) c.beta+=(c.steer>=0?1:-1)*((dem-lim)/lim)*2.6*dt;
     else c.beta-=c.beta*Math.min(1,(c.thr<0.3?5:2.5)*dt);
@@ -1314,7 +1383,7 @@ function aiControl(c,dt){
 function humanControl(c,dt){
   const I=INPUT[c.human];
   c.thr=I.thr; c.brk=I.brk; c.steerT=I.steer; c.rev=R.started; c.ersReq=I.ers;      // start öncesi geri vites yok
-  if(save.bAssist&&c.aprof&&R.started&&!c.inLane){      // fren yardımı: viraj öncesi otomatik fren
+  if(AS(c).bAssist&&c.aprof&&R.started&&!c.inLane){      // fren yardımı: viraj öncesi otomatik fren
     const vt=c.aprof[(c.idx+Math.round(Math.max(0,c.v)*0.08/TR.ds))%TR.N]*Math.sqrt(c.gripF);
     if(c.v>vt+1){ c.brk=Math.max(c.brk,clamp((c.v-vt)/2.5,0,1)); c.thr=0; }
   }
@@ -1402,7 +1471,7 @@ function onNewLap(c,tc){
     if(c.human>=0&&c.lap<R.laps) msgFor(c,'Tur '+fmtTime(lt),2.2);
   }
   if(c.lap>=1){ c.prof=buildProfile(c); if(c.human>=0) c.aprof=buildProfile(c,ASSIST_AI); }          // lastik, yakıt ve hasara göre hız profilini yenile
-  if(c.human<0&&c.drv!==0&&R.mode!=='demo'&&c.lap>=1&&c.lap<R.laps-1&&!R.leaderDone&&Math.random()<RACE.mechFailPerLap*(1.4-c.ai.skill)) c.failT=4+Math.random()*30;   // bu tur içinde arıza
+  if(c.human<0&&!elite(c)&&R.mode!=='demo'&&c.lap>=1&&c.lap<R.laps-1&&!R.leaderDone&&Math.random()<RACE.mechFailPerLap*(1.4-c.ai.skill)) c.failT=4+Math.random()*30;   // bu tur içinde arıza
   if(c.lap>=R.laps||(R.leaderDone&&c.lap>=1)){
     c.finished=true; c.finishTime=tc; c.fProg=c.lap*TR.L; R.leaderDone=true; c.drs=false; c.ai.off=c.lat-TR.lineLat[c.idx]; c.ai.pass=null; c.failT=0;
     if(R.neut) endNeut(true);
@@ -1435,11 +1504,12 @@ function simStep(dt){
     if(c.gone) continue;
     if(c.out){ c.v=0; yellow=true; continue; }               // pist kenarında enkaz
     c.pLat=c.lat; c.pSurf=c.surf;
+    if(c.dmg&&elite(c)) c.dmg=0;                             // ilk üç pilotun aracı hasar almaz
     if(c.failT>0&&R.started){ c.failT-=dt; if(c.failT<=0&&!c.inLane&&c.pitPhase===0&&!c.finished){ c.failing=true; c.failSide=T.pit[c.idx]>0?-1:(c.lat>=0?1:-1); for(const p of R.players) msgFor(p,c.code+': motor arızası',3,true); neutralize('vsc'); } }
     if(c.pitT>0){ c.thr=0; c.brk=1; c.steerT=0; c.v=0; c.pitT-=dt; if(c.pitT<=0) finishService(c); }
-    else if(c.human>=0&&!c.finished) humanControl(c,dt); else aiControl(c,dt);
+    else if(c.human>=0&&!c.finished&&!c.bot) humanControl(c,dt); else aiControl(c,dt);      // bot: bağlantısı kopan oyuncunun aracını yapay zekâ sürer
     if(c.out) continue;
-    if(c.dmg>=1&&R.started&&!R.quali&&!R.form&&!R.red&&!c.inLane&&c.pitT<=0&&!c.finished&&(c.human>=0||c.drv!==0)){      // ağır hasar: araç yarış dışı
+    if(c.dmg>=1&&R.started&&!R.quali&&!R.form&&!R.red&&!c.inLane&&c.pitT<=0&&!c.finished&&!elite(c)){      // ağır hasar: araç yarış dışı
       retire(c,'hasar'); if(c.human>=0) msgFor(c,'Araç kullanılamaz hâlde — yarış dışı kaldın',5,true); neutralize('vsc'); continue; }
     if(R.red){ c.thr=0; c.brk=Math.max(c.brk,0.75); c.drsReq=false; c.rev=false; }      // kırmızı bayrak: herkes durur
     // ERS: tuşa basılıyken ek güç; frende ve zamanla dolar
@@ -2022,7 +2092,8 @@ function fxNear(x,z){
   for(const v of views){ const c=v.car; if((x-c.x)**2+(z-c.z)**2<240*240) return true; }
   return false;
 }
-function fxImpact(x,z,vx,vz,n){        // çarpışma: kıvılcım + toz
+function fxImpact(x,z,vx,vz,n){
+  if(NET.role==='host'&&NET.ev.length<24) NET.ev.push(['f',Math.round(x*10)/10,Math.round(z*10)/10,Math.round(vx),Math.round(vz),n|0]);        // çarpışma: kıvılcım + toz
   if(!FX.mesh||!fxNear(x,z)) return; const r=Math.random,g=HY(x,z);
   for(let k=0;k<n;k++) fxSpark(x,g+0.3+r()*0.5,z,vx*0.35+(r()-0.5)*10,2+r()*4.5,vz*0.35+(r()-0.5)*10,0.35+r()*0.45,g);
   for(let k=0;k<3;k++) fxEmit(x+(r()-0.5),g+0.4,z+(r()-0.5),vx*0.2+(r()-0.5)*3,1+r(),vz*0.2+(r()-0.5)*3,0.9+r()*0.4,0.5,2.2,0x8b8d94);
@@ -2213,11 +2284,11 @@ function makeHud(idx,half){
 function buildViews(){
   $('huds').innerHTML=''; views.length=0;
   const split=R.mode==='split';
-  R.players.forEach((car,i)=>{
+  LP().forEach((car,i)=>{
     const cam=new THREE.PerspectiveCamera(split?54:66,1,0.5,6000);
     const hud=makeHud(i,split);
     hud.el.style.top=split?(i===0?'0':'50%'):'0'; hud.el.style.height=split?'50%':'100%';
-    hud.who.textContent=split?car.name:car.team.name;
+    hud.who.textContent=split?car.name:(R.mode==='net'?car.name+' · '+car.team.name:car.team.name);
     const tc=touch.active&&i===0;
     views.push({car,cam,hud,mode:0,camH:car.h,baseFov:split?54:66,
       keys:tc?{drs:'',tyre:'',ers:'',msg:'DRS düğmesine dokun'}:split?(i===0?{drs:'Sol Shift',tyre:' [Q]',ers:' [E]',msg:'Sol Shift tuşuna bas'}:{drs:'Sağ Shift',tyre:' [L]',ers:' [Sağ Ctrl]',msg:'Sağ Shift tuşuna bas'}):{drs:'Shift',tyre:' [Q]',ers:' [E]',msg:'Shift tuşuna bas'}});
@@ -2226,6 +2297,7 @@ function buildViews(){
 }
 function setTxt(el,t){ if(el._t!==t){ el._t=t; el.textContent=t; } }
 function msgFor(car,text,dur,warn){
+  if(NET.role==='host'&&car&&car.human>0&&R.mode==='net') netTo(car.human,{t:'m',x:text,d:dur,w:warn?1:0});
   for(const v of views) if(v.car===car){ v.hud.msg.textContent=text; v.hud.msg.className='msg show'+(warn?' warn':''); v.hud.msgT=dur; v.hud.msgSticky=false; }
 }
 function updateHud(v,dt){
@@ -2272,7 +2344,7 @@ function updateHud(v,dt){
     for(const o of R.order){
       if((o.gone&&!o.out)||o.hide) continue;
       const d=lead.key-o.key,g=o.out?'YD':o===lead?'Lider':(o.inLane?'PİT':(d>=L?'+'+Math.floor(d/L)+' tur':'+'+(d/47).toFixed(1)));
-      h+='<div class="tr'+(o===c?' me':'')+'"><span class="tp">'+o.rank+'</span><i style="background:'+hex(o.team.c1)+'"></i><span class="tc">'+o.code+'</span><span class="tg">'+g+'</span><b style="color:'+hex(TYRES[o.tyre].color)+'">'+TYRES[o.tyre].key+'</b></div>';
+      h+='<div class="tr'+(o===c?' me':'')+'"><span class="tp">'+o.rank+'</span><i style="background:'+hex(o.team.c1)+'"></i><span class="tc">'+o.code+'</span><span class="tg">'+g+'</span><b style="color:'+hex(TYRES[o.tyre].color)+'">'+tk(TYRES[o.tyre].key)+'</b></div>';
     }
     H.tower.innerHTML=h;
   }
@@ -2361,21 +2433,21 @@ function initAudio(){
 function updateAudio(){
   if(!AU.ctx) return; const t=AU.ctx.currentTime,active=(R.state==='race'||R.state==='ending')&&!R.paused;
   if(AU.crowd){
-    let v=R.state==='podium'?0.16+0.04*Math.sin(t*2.3):0; const c0=R.players[0];
+    let v=R.state==='podium'?0.16+0.04*Math.sin(t*2.3):0; const c0=LP()[0];
     if(c0&&active&&TR.stands){ let bd=1e9; for(const s of TR.stands){ const d=Math.hypot(s.x-c0.x,s.z-c0.z); if(d<bd) bd=d; }
       v=clamp(1-bd/170,0,1)*(0.06+0.025*Math.sin(t*1.7)+((!R.started||R.t<6)?0.06:0)); }
     AU.crowd.gain.setTargetAtTime(v,t,0.3);
   }
   for(let p=0;p<2;p++){
-    const e=AU.eng[p],c=R.players[p]; if(!e) continue;
+    const e=AU.eng[p],c=LP()[p]; if(!e) continue;
     const sq=AU.sq&&AU.sq[p];
     if(!c||!active||c.out){ e.g.gain.setTargetAtTime(0,t,0.05); e.rg.gain.setTargetAtTime(0,t,0.05); if(sq) sq.g.gain.setTargetAtTime(0,t,0.05); continue; }
     const f=62+205*c.rpm+c.gear*3;       // perde: devire (hız+vites) göre
     e.o1.frequency.setTargetAtTime(f,t,0.03); e.o2.frequency.setTargetAtTime(f*0.5,t,0.03); e.o3.frequency.setTargetAtTime(f*1.503,t,0.03);
     e.f.frequency.setTargetAtTime(420+2500*c.rpm*(0.45+0.55*c.thr),t,0.04);
-    e.g.gain.setTargetAtTime((0.045+0.075*c.thr+0.035*c.rpm)*(R.players.length>1?0.8:1),t,0.05);
+    e.g.gain.setTargetAtTime((0.045+0.075*c.thr+0.035*c.rpm)*(LP().length>1?0.8:1),t,0.05);
     e.rg.gain.setTargetAtTime(c.surf>=2?clamp(Math.abs(c.v)/40,0,1)*0.35:(c.surf===1?clamp(Math.abs(c.v)/60,0,1)*0.18:0),t,0.05);
-    if(e.pan) e.pan.pan.setTargetAtTime(R.players.length>1?(p?0.5:-0.5):0,t,0.1);
+    if(e.pan) e.pan.pan.setTargetAtTime(LP().length>1?(p?0.5:-0.5):0,t,0.1);
     if(sq){        // lastik çığlığı: tutunma sınırında viraj, kilitlenme, kayma (ıslakta kısılır)
       const av=Math.abs(c.v),lim=(PHYS.gripBase+PHYS.gripAero*av*av)*c.gripK; let a=(c.surf<2&&av>10)?clamp((c.latAcc/lim-0.84)/0.16,0,1)*0.6:0;
       if(c.lock||c.spinT>0) a=1; a=Math.max(a,Math.min(1,Math.abs(c.beta)*5))*(1-0.75*R.wet);
@@ -2384,7 +2456,7 @@ function updateAudio(){
     if(c.gear!==e.gear){ if(e.gear>0&&c.gear>0&&R.started&&!c.finished) shiftPop(c.gear>e.gear,e); e.gear=c.gear; }      // vites değişimi
   }
   if(AU.opp){     // rakip motorları: mesafeye göre ses, konuma göre sağ/sol, yaklaşma hızına göre perde
-    const me=R.players.length===1?R.players[0]:null; let n1=null,n2=null,d1=1e9,d2=1e9;
+    const me=LP().length===1?LP()[0]:null; let n1=null,n2=null,d1=1e9,d2=1e9;
     if(me&&active) for(const o of R.tr){ if(o===me||o.gone||o.hide||o.out) continue; const d=Math.hypot(o.x-me.x,o.z-me.z); if(d<d1){ n2=n1; d2=d1; n1=o; d1=d; } else if(d<d2){ n2=o; d2=d; } }
     [[n1,d1],[n2,d2]].forEach((nd,k)=>{ const o=nd[0],d=nd[1],v=AU.opp[k]; if(!o||d>75){ v.g.gain.setTargetAtTime(0,t,0.08); return; }
       const rel=((o.x-me.x)*(Math.cos(me.h)*me.v-Math.cos(o.h)*o.v)+(o.z-me.z)*(Math.sin(me.h)*me.v-Math.sin(o.h)*o.v))/Math.max(d,1);
@@ -2420,7 +2492,8 @@ function shiftPop(up,e){      // vites: kısa güç kesintisi + tık
     g.gain.setValueAtTime(up?0.10:0.06,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); s.connect(f); f.connect(g); g.connect(AU.master); s.start(t,Math.random()*0.5); s.stop(t+0.09); }catch(err){}
 }
 let lastCrash=0;
-function playCrash(vol){
+function playCrash(vol,who){
+  if(NET.role==='host'){ if(NET.ev.length<24) NET.ev.push(['c',Math.round(vol*100)/100,who|0]); if(who) return; }      // konuğun kazası kendi cihazında çalınır
   if(!AU.ctx) return; const t=AU.ctx.currentTime; if(t-lastCrash<0.12) return; lastCrash=t;
   try{ const s=AU.ctx.createBufferSource(),f=AU.ctx.createBiquadFilter(),g=AU.ctx.createGain(); s.buffer=AU.noise; f.type='lowpass'; f.frequency.setValueAtTime(1800,t); f.frequency.exponentialRampToValueAtTime(180,t+0.3);
     g.gain.setValueAtTime(vol*0.9,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.38); s.connect(f); f.connect(g); g.connect(AU.master); s.start(t,Math.random()*0.5); s.stop(t+0.4);
@@ -2461,17 +2534,19 @@ function padMeta(){            // oyun kolunda Start: duraklat / devam
 function cycleCam(p){ const v=views[p]; if(v){ v.mode=(v.mode+1)%3; msgFor(v.car,['Kamera: Araç arkası','Kamera: Kokpit','Kamera: TV'][v.mode],1.2); } }
 function inRace(){ return R.state==='race'||R.state==='ending'; }
 window.addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.type==='text'){ if(e.code==='Enter'&&e.target.id==='onCode') $('bJoin').click(); return; }      // yazı kutusuna yazarken oyun tuşları çalışmaz
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Backspace'].includes(e.code)&&inRace()) e.preventDefault();
   if(e.repeat){ return; }
   keys[e.code]=true;
   if(R.rep){ if(['Escape','Enter','Space','KeyT','KeyP'].includes(e.code)) endReplay(); return; }
   if(R.state==='podium'){ if(['Escape','Enter','Space'].includes(e.code)&&R.podT>0.6) showResults(); return; }
+  if(e.code==='Escape'&&!inRace()){ for(const [id,fn] of [['setup',closeSetup],['howto',closeHow],['settings',closeSettings]]) if(!$(id).classList.contains('hidden')){ fn(); return; } }
   if(e.code==='Escape'||e.code==='KeyP'){ if(inRace()){ if(!$('settings').classList.contains('hidden')) closeSettings(); else togglePause(); } else if(!$('settings').classList.contains('hidden')) closeSettings(); return; }
   if(!inRace()||R.paused) return;
   const split=R.mode==='split';
   if(e.code==='ShiftLeft') INPUT[0].drs=true;
   if(e.code==='ShiftRight') INPUT[split?1:0].drs=true;
-  if(e.code==='KeyT'){ startReplay('race'); return; }
+  if(e.code==='KeyT'){ if(!NET.role) startReplay('race'); return; }
   if(e.code==='KeyC') cycleCam(0);
   if(e.code==='Enter') cycleCam(split?1:0);
   if(e.code==='KeyR') INPUT[0].reset=true;
@@ -2481,7 +2556,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{ keys[e.code]=false; });
 window.addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
-document.addEventListener('visibilitychange',()=>{ if(document.hidden&&inRace()&&!R.paused) togglePause(); });
+document.addEventListener('visibilitychange',()=>{ if(NET.role){ netVis(); return; } if(document.hidden&&inRace()&&!R.paused) togglePause(); });
 function setupTouch(){
   const isTouch=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
   if(!isTouch) return; touch.active=true; document.body.classList.add('touch');
@@ -2500,6 +2575,352 @@ function setupTouch(){
   $('tPause').addEventListener('pointerdown',e=>{ e.preventDefault(); if(inRace()) togglePause(); });
 }
 
+/* ============================== DİL ==============================
+   Oyunun bütün metinleri Türkçe yazılır. İngilizce seçilince ekrana yazılan her metin (sabit sayfa metni,
+   gösterge, telsiz iletisi, tablo) aşağıdaki sözlükten geçer: önce tam eşleşme, sonra kurallar, sonra parçalar. */
+const EN_RULES=[
+  [/%(\d+)/g,'$1%'],
+  [/Hasar (\d+%) — pite girmezsen yarış dışı kalabilirsin/g,'Damage $1 — pit or you may have to retire'],
+  [/Pit ([\d.]+) sn · (\S+) lastik · GAZ!/g,'Pit $1 s · $2 tyres · GO!'],
+  [/Islak zemin · (\S+) lastikle start/g,'Wet track · starting on $1 tyres'],
+  [/Yarışa (\d+)\. sıradan başlıyorsun/g,'You start the race from P$1'],
+  [/Sezon (\d+)\/(\d+) · toplam (\d+) puan · şampiyonada (\d+)\./g,'Season $1/$2 · $3 points in total · P$4 in the championship'],
+  [/Sezon bitti · Şampiyon: (.+?) \((.+?)\) · sen (\d+)\. oldun/g,'Season over · Champion: $1 ($2) · you finished P$3'],
+  [/Şampiyonada (\d+)\. sıradasın · (\d+) puan · takım sezon boyunca değiştirilemez/g,'P$1 in the championship · $2 points · your team is fixed for the season'],
+  [/ZEMİN (\d+%) ISLAK/g,'TRACK $1 WET'],
+  [/İzlenen: (\d+)\. (.+?) · sol\/sağ ile değiştir/g,'Watching: P$1 $2 · left/right to switch'],
+  [/(\S+) lastik · Sıralama (açık|kapalı)/g,(m,a,b)=>a+' tyres · Qualifying '+(b==='açık'?'on':'off')],
+  [/(\d+) tur(?![A-Za-zçğıöşü])/g,(m,n)=>n+(n==='1'?' lap':' laps')],
+  [/(\d+) oyuncu(?![a-zçğıöşü])/g,(m,n)=>n+(n==='1'?' player':' players')],
+  [/gecikme (\d+) ms/g,'ping $1 ms'],
+];
+const EN_PHRASES=[
+  ["Yirmi araç · tek çizgi · gün batımında yarış","Twenty cars · one racing line · race into the sunset"],
+  ["Kariyer Yarışı","Career Race"],
+  ["Sezon · Şampiyona","Season · Championship"],
+  ["Bölünmüş Ekran · 2 Oyuncu","Split Screen · 2 Players"],
+  ["Çevrim İçi · Arkadaşınla Yarış","Online · Race Your Friends"],
+  ["Başlangıç Ayarları","Start Settings"],
+  ["Ayarlar","Settings"],
+  ["Nasıl Oynanır","How to Play"],
+  ["Sürüm","Version"],
+  ["En iyi tur: ","Best lap: "],
+  ["En iyi bitiş sırası: ","Best finish: "],
+  ["Pist","Track"],
+  ["Tur Sayısı","Laps"],
+  ["Zorluk","Difficulty"],
+  ["Kolay","Easy"],
+  ["Zor","Hard"],
+  ["Hava","Weather"],
+  ["Hava: ","Weather: "],
+  ["Kuru","Dry"],
+  ["Yağmur","Rain"],
+  ["Değişken","Mixed"],
+  ["Başlangıç Lastiği","Starting Tyre"],
+  ["Yumuşak","Soft"],
+  ["Orta","Medium"],
+  ["Sert","Hard"],
+  ["Geçiş","Inter"],
+  ["Islak","Wet"],
+  ["YUMUŞAK","SOFT"],
+  ["ORTA","MEDIUM"],
+  ["SERT","HARD"],
+  ["GEÇIŞ","INTER"],
+  ["GEÇİŞ","INTER"],
+  ["ISLAK","WET"],
+  ["Sıralama Turu","Qualifying"],
+  ["Açık","On"],
+  ["Kapalı","Off"],
+  ["Isınma Turu","Formation Lap"],
+  ["Tamam","Done"],
+  ["Bu ayarlar Kariyer, Sezon, Bölünmüş Ekran ve çevrim içi odalar için geçerlidir. Sıralama turu yalnızca Kariyer ve Sezonda, ısınma turu Kariyer ve Bölünmüş Ekranda yapılır.","These settings apply to Career, Season, Split Screen and online rooms. Qualifying only runs in Career and Season, the formation lap in Career and Split Screen."],
+  ["gün batımı: firkete, hızlı S ve şikan","sunset circuit: hairpin, fast esses and a chicane"],
+  ["hız tapınağı: uzun düzlükler, şikanlar, parabolik son viraj","temple of speed: long straights, chicanes, parabolic final corner"],
+  ["dar sokak pisti: duvarlar, sıkı firkete, liman şikanı","tight street circuit: walls, slow hairpin, harbour chicane"],
+  ["orman pisti: firkete, hızlı geçit S'i, çok uzun düzlük","forest circuit: hairpin, fast uphill esses, very long straight"],
+  ["dört apeksli dev viraj, kırıklı arka düzlük, sıkı son bölüm","giant four-apex corner, kinked back straight, tight final sector"],
+  ["Sürüş","Driving"],
+  ["W / S ya da ↑ / ↓ ile gaz ve fren, A / D ya da ← / → ile direksiyon. Telefonda solda direksiyon, sağda gaz ve fren. Viraja girmeden önce, araç düzken frenle.","W / S or ↑ / ↓ for throttle and brake, A / D or ← / → to steer. On a phone: steering on the left, throttle and brake on the right. Brake in a straight line before you turn in."],
+  ["DRS ve ERS","DRS and ERS"],
+  ["Öndeki araca 1 saniyeden yakınsan ana düzlükte DRS hazır olur: Shift ile aç. ERS ek güçtür: E tuşunu basılı tut; frenlerken yeniden dolar.","Within 1 second of the car ahead, DRS becomes available on the main straight: open it with Shift. ERS is extra power: hold E; it recharges under braking."],
+  ["Lastik ve pit","Tyres and pit stops"],
+  ["Lastik aşındıkça tutunma düşer. Pite start-finiş düzlüğünden önce sağdan girilir; araç kutusunda kendiliğinden durur. Takılacak lastiği Q ile seç. 5 tur ve üstü yarışlarda en az bir pit ve iki farklı lastik zorunlu.","Grip drops as the tyres wear. The pit entry is on the right before the start-finish straight; the car stops in its box by itself. Choose the next tyre with Q. In races of 5 laps or more, at least one stop and two different compounds are mandatory."],
+  ["Bayraklar ve cezalar","Flags and penalties"],
+  ["Işıklar sönmeden kalkma. Sarı bayrakta ve güvenlik aracında geçmek yasak. Pist dışına çıkarsan önce uyarı, sonra süre cezası alırsın.","Do not move before the lights go out. No overtaking under yellow flags or the safety car. Leaving the track earns warnings first, then time penalties."],
+  ["Hasar","Damage"],
+  ["Sert kazalar aracı hasarlar; hasar pitte onarılır. Hasar %100 olursa yarış dışı kalır, yarışı izleyici olarak sürdürürsün: sol / sağ ile izlediğin pilotu değiştir.","Hard crashes damage the car; damage is repaired in the pits. At 100% damage you are out and keep watching as a spectator: switch the driver you follow with left / right."],
+  ["Rakipler","Rivals"],
+  ["Varga, Kessler ve Tunç rakipsizdir; gerçek hedef onların arkasındaki en iyi yer. Kamera C, arkaya bak B, piste dön R, duraklat ESC. Yardımcılar ve tüm tuşlar Ayarlar'da.","Varga, Kessler and Tunç are in a class of their own; the real target is best of the rest. Camera C, look back B, reset to track R, pause ESC. Driving aids and all keys are under Settings."],
+  ["Anladım","Got it"],
+  ["Çevrim İçi Yarış","Online Race"],
+  ["Adın","Your name"],
+  ["Adını yaz","Type your name"],
+  ["Oda Kur","Create Room"],
+  ["Odaya Katıl","Join Room"],
+  ["ODA KODU","ROOM CODE"],
+  ["Oda kodu","Room code"],
+  ["Kodu Kopyala","Copy Invite"],
+  ["Yarışı Başlat","Start Race"],
+  ["Geri","Back"],
+  ["Biri oda kurar ve ekranda çıkan kodu arkadaşlarına yollar; bir odada en çok 4 oyuncu yarışır, kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.","One player creates a room and sends the code to friends; up to 4 players race in a room and the AI drives the other cars. The race runs on the host's computer, so the host must keep the tab open and in front. Browsers connect directly to each other; some school, office and mobile networks block this."],
+  ["Oda kuruluyor…","Creating room…"],
+  ["Odaya bağlanılıyor…","Connecting to room…"],
+  ["Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.","Could not load the connection library. Check your internet connection."],
+  ["Oda bulunamadı. Kodu kontrol et; oda sahibinin odası açık olmalı.","Room not found. Check the code; the host must have the room open."],
+  ["Bağlanılamadı. Ağın doğrudan bağlantıya izin vermiyor olabilir; başka bir ağ dene.","Could not connect. Your network may block direct connections; try another network."],
+  ["Oda dolu (en çok 4 oyuncu).","Room is full (4 players max)."],
+  ["Bu odada yarış sürüyor; bitince tekrar dene.","A race is running in this room; try again when it ends."],
+  ["Oyun sürümleri farklı: iki taraf da sayfayı yenilesin.","Game versions differ: both sides should reload the page."],
+  ["Oda sahibi odayı kapattı.","The host closed the room."],
+  ["Oda sahibiyle bağlantı koptu.","Connection to the host was lost."],
+  ["Eşleştirme sunucusuna ulaşılamadı. Biraz sonra tekrar dene.","Could not reach the matchmaking server. Try again shortly."],
+  ["Oda kodu 5 karakter olmalı.","The room code must be 5 characters."],
+  [" bağlantısı koptu · aracını yapay zekâ sürüyor"," disconnected · the AI is driving their car"],
+  ["ODA ","ROOM "],
+  ["Oda sahibi","Host"],
+  ["Oyuncu ","Player "],
+  [" · sen"," · you"],
+  [" · Arkadaşların kodu girince burada görünür; tek başına da başlatabilirsin"," · Friends appear here once they enter the code; you can also start alone"],
+  [" · Oda sahibinin yarışı başlatması bekleniyor"," · Waiting for the host to start the race"],
+  ["Kopyalandı: ","Copied: "],
+  ["Kopyalanamadı · kodu elle paylaş: ","Could not copy · share the code by hand: "],
+  ["Yarış sürüyor","Race in progress"],
+  ["Odayı Kapat ve Çık","Close Room and Quit"],
+  ["Odadan Ayrıl","Leave Room"],
+  ["Odayı Kapat","Close Room"],
+  ["Odaya Dön","Back to Room"],
+  ["Ses Seviyesi","Volume"],
+  ["Grafik Kalitesi","Graphics Quality"],
+  ["Düşük","Low"],
+  ["Yüksek","High"],
+  ["Çekiş Kontrolü","Traction Control"],
+  ["İdeal Çizgi","Racing Line"],
+  ["Fren Yardımı","Brake Assist"],
+  ["Kontroller","Controls"],
+  ["Oyuncu 1","Player 1"],
+  ["Oyuncu 2","Player 2"],
+  ["Gaz / Fren","Throttle / Brake"],
+  ["Direksiyon","Steering"],
+  ["Sol Shift","Left Shift"],
+  ["Sağ Shift","Right Shift"],
+  ["ERS (basılı tut)","ERS (hold)"],
+  ["Sağ Ctrl","Right Ctrl"],
+  ["Arkaya bak","Look back"],
+  ["Kamera","Camera"],
+  ["Pit lastiği seç","Choose pit tyre"],
+  ["Piste dön","Reset to track"],
+  ["Tekrar izle","Watch replay"],
+  ["Duraklat","Pause"],
+  ["Kariyer modunda WASD ve ok tuşlarının ikisi de çalışır. Dururken fren geri vitese alır.","In Career mode both WASD and the arrow keys work. When stopped, the brake engages reverse."],
+  ["Kırmızı bayrak:","Red flag:"],
+  [" sert bir kazada yarış durur, araçlar o anki sırayla gride dizilir (kazaya karışan en arkaya), lastikler yenilenir ve ışıklarla yeniden start verilir."," after a heavy crash the race stops, cars line up on the grid in their current order (those involved at the back), tyres are renewed and the race restarts with the lights."],
+  ["DRS, 2. turdan itibaren ana düzlükte öndeki araca 1 saniyeden yakınken açılır; frenle kapanır.","From lap 2, DRS opens on the main straight when you are within 1 second of the car ahead; braking closes it."],
+  ["Mobilde: solda direksiyon, sağda gaz ve fren.","On mobile: steering on the left, throttle and brake on the right."],
+  ["Oyun kolu:","Gamepad:"],
+  [" sol çubuk direksiyon, RT gaz, LT fren, A DRS, X ERS, B arkaya bak, Y kamera, LB/RB pit lastiği, Start duraklat."," left stick steering, RT throttle, LT brake, A DRS, X ERS, B look back, Y camera, LB/RB pit tyre, Start pause."],
+  ["Çekiş kontrolü / ABS kapalıyken","With traction control / ABS off"],
+  [" gazda arka kayar ve spin atabilirsin, sert frende tekerlek kilitlenir. Klavyeyle açık bırakman önerilir."," the rear slides on throttle and you can spin; wheels lock under hard braking. On a keyboard, leaving them on is recommended."],
+  ["Pit stop:","Pit stop:"],
+  [" ana düzlükten önce sağdaki pit yoluna gir. Hız 80 km/sa ile sınırlanır, araç takım kutusunda kendiliğinden durur ve seçtiğin lastik takılır."," enter the pit lane on the right before the main straight. Speed is limited to 80 km/h, the car stops in its team box by itself and the tyre you chose is fitted."],
+  ["Yumuşak lastik hızlıdır ama çabuk biter; sert lastik yavaştır ama dayanır. 5 ve 10 turluk yarışlarda en az iki farklı lastik kullanmak zorunludur (aksi hâlde +30 sn).","Soft tyres are fast but wear quickly; hard tyres are slower but last. In 5 and 10 lap races you must use at least two different compounds (otherwise +30 s)."],
+  ["Yağmur:","Rain:"],
+  [" zemin ıslanınca kuru lastik tutunmaz; telsiz uyarınca pite gir, uygun lastik (Geçiş ya da Islak) kendiliğinden hazırlanır. Islak zeminde DRS kapalıdır ve iki hamur zorunluluğu kalkar."," slicks have no grip on a wet track; pit when the radio tells you and the right tyre (Inter or Wet) is prepared automatically. DRS is disabled in the wet and the two-compound rule is lifted."],
+  ["Isınma turu","Formation lap"],
+  [" açıkken yarıştan önce sırayı bozmadan bir tur atılır; araç grid yerinde kendiliğinden durur. Pist kuruyunca yağmur lastiği hızla aşınır."," when enabled, one lap is driven in grid order before the race; the car stops on its grid slot by itself. Rain tyres wear quickly once the track dries."],
+  ["Sezon:","Season:"],
+  [" beş pistlik şampiyona; takımını seç, puanlar ve tablo kaydedilir."," a five-track championship; pick your team, points and standings are saved."],
+  ["Sezon","Season"],
+  ["Takımın","Your team"],
+  ["Sıradaki Yarış","Next Race"],
+  ["Sezonu Sıfırla","Reset Season"],
+  ["Emin misin? Tekrar tıkla","Are you sure? Click again"],
+  ["Yeni Sezon","New Season"],
+  ["Yarış ","Race "],
+  ["Takımını seç: güçlü takım önden başlar ve daha hızlıdır, zayıf takımla puan almak daha zordur. Tur sayısı, zorluk, sıralama ve hava ana menüdeki ayarlardan alınır.","Pick your team: strong teams start further up and are faster; scoring points with a weak team is harder. Laps, difficulty, qualifying and weather come from Start Settings."],
+  ["Duraklatıldı","Paused"],
+  ["Devam Et","Resume"],
+  ["Tekrar İzle · Son 25 sn","Replay · Last 25 s"],
+  ["Yeniden Başlat","Restart"],
+  ["Ana Menü","Main Menu"],
+  ["Yarış Sonucu","Race Result"],
+  ["Yarışa Başla","Start Race"],
+  ["Sezon Tablosu","Season Standings"],
+  ["Yeniden Yarış","Race Again"],
+  ["Tekrar İzle","Replay"],
+  ["Zafer!","Victory!"],
+  ["Sıralama Sonucu","Qualifying Result"],
+  [" (geçerli tur yok)"," (no valid lap)"],
+  ["süre yok","no time"],
+  ["Sıra","Pos"],
+  ["Pilot","Driver"],
+  ["Takım","Team"],
+  ["Süre","Time"],
+  ["Fark","Gap"],
+  ["Lastik","Tyres"],
+  ["Toplam Süre","Total Time"],
+  ["En İyi Tur","Best Lap"],
+  ["Puan","Points"],
+  ["Yarış dışı (","Retired ("],
+  ["lastik kuralı","tyre rule"],
+  ["ceza","penalty"],
+  ["Bitiş sıran: ","Your finish: "],
+  [" (yarış dışı: "," (retired: "],
+  ["Yeni en iyi tur rekoru: ","New best lap record: "],
+  ["Yeni en iyi bitiş sırası!","New best finishing position!"],
+  ["Kırmızı bayrak: ","Red flags: "],
+  ["Güvenlik aracı / VSC: ","Safety car / VSC: "],
+  ["Yarış dışı: ","Retirements: "],
+  ["En hızlı tur ◆ ","Fastest lap ◆ "],
+  ["kaza","crash"],
+  ["hasar","damage"],
+  ["arıza","failure"],
+  ["PODYUM","PODIUM"],
+  ["Sonuçlar ▶","Results ▶"],
+  ["● TEKRAR","● REPLAY"],
+  ["Geç ▶","Skip ▶"],
+  ["Apex 20 başlatılamadı.","Apex 20 could not start."],
+  ["Three.js CDN'den yüklenemedi ya da tarayıcın WebGL desteklemiyor.","Three.js could not be loaded from the CDN, or your browser does not support WebGL."],
+  ["İnternet bağlantını kontrol edip sayfayı yenile.","Check your internet connection and reload the page."],
+  ["Hata: ","Error: "],
+  [" (satır "," (line "],
+  ["Pist yüklenirken hata: ","Error loading track: "],
+  ["FREN","BRAKE"],
+  ["GAZ","GAS"],
+  ["LASTİK","TYRE"],
+  ["KAM","CAM"],
+  ["KIRMIZI BAYRAK","RED FLAG"],
+  ["GÜVENLİK ARACI · GEÇMEK YASAK","SAFETY CAR · NO OVERTAKING"],
+  ["SANAL GÜVENLİK ARACI","VIRTUAL SAFETY CAR"],
+  ["ISINMA TURU · GEÇMEK YASAK","FORMATION LAP · NO OVERTAKING"],
+  ["SARI BAYRAK","YELLOW FLAG"],
+  ["TUR","LAP"],
+  ["TUR ","LAP "],
+  ["EN İYİ","BEST"],
+  ["RÜZGÂR ALTI","SLIPSTREAM"],
+  ["KM/SA","KM/H"],
+  ["SIRALAMA TURU","QUALIFYING"],
+  ["ISINMA TURU","FORMATION LAP"],
+  ["▲ lider","▲ leader"],
+  [" sn"," s"],
+  ["DRS AÇIK","DRS OPEN"],
+  ["DRS HAZIR","DRS READY"],
+  ["DRS hazır — ","DRS ready — "],
+  ["DRS düğmesine dokun","tap the DRS button"],
+  ["Sol Shift tuşuna bas","press Left Shift"],
+  ["Sağ Shift tuşuna bas","press Right Shift"],
+  ["Shift tuşuna bas","press Shift"],
+  ["LASTİK DEĞİŞİMİ · ","TYRE CHANGE · "],
+  ["PİT ÇIKIŞI","PIT EXIT"],
+  ["Sınırlayıcı çizgiden sonra kalkar · piste dikkatle katıl","Limiter lifts after the line · rejoin carefully"],
+  ["PİT YOLU · KUTUNA ","PIT LANE · BOX IN "],
+  ["Hız sınırı 80 km/sa · araç ışıklı sütunun altındaki kutuda kendiliğinden durur","Speed limit 80 km/h · the car stops by itself in the box under the lit pillar"],
+  ["PİT YOLU","PIT LANE"],
+  ["Hız sınırı 80 km/sa","Speed limit 80 km/h"],
+  ["PİT GİRİŞİ ","PIT ENTRY "],
+  [" m · SAĞDAN GİR ➜"," m · KEEP RIGHT ➜"],
+  ["Takılacak lastik: ","Tyre to fit: "],
+  [" · değiştirmek için"," · change with"],
+  ["YAKIT","FUEL"],
+  ["HASAR","DAMAGE"],
+  ["FARK ","DELTA "],
+  ["YAĞMUR","RAIN"],
+  ["PİT LASTİĞİ: ","PIT TYRE: "],
+  [" · SINIRLAYICI"," · LIMITER"],
+  ["Lider","Leader"],
+  ["PİT","PIT"],
+  ["YD","OUT"],
+  ["Ters yön!","Wrong way!"],
+  ["Kamera: ","Camera: "],
+  ["Araç arkası","Chase"],
+  ["Kokpit","Cockpit"],
+  ["SEN","YOU"],
+  ["OYUNCU ","PLAYER "],
+  ["Güvenlik Aracı","Safety Car"],
+  ["Radar: yaklaşık 40 sn sonra yağmur","Radar: rain in about 40 s"],
+  ["Yağmur diniyor","The rain is stopping"],
+  ["Yağmur başladı","It has started to rain"],
+  ["Yağmur şiddetleniyor","The rain is getting heavier"],
+  ["Yağmur hafifliyor","The rain is easing"],
+  ["Islak yarış: iki hamur zorunluluğu kalktı","Wet race: two-compound rule lifted"],
+  ["Pist kurudu — pite gir: kuru lastik hazır","Track is dry — box now: slicks are ready"],
+  ["Pist ıslak — pite gir: GEÇİŞ lastiği hazır","Track is wet — box now: INTERS are ready"],
+  ["Yoğun yağmur — pite gir: ISLAK lastik hazır","Heavy rain — box now: WETS are ready"],
+  ["Kaza: ","Crash: "],
+  [" · yavaşla"," · slow down"],
+  ["Ağır hasar — pite gir, bir darbe daha yarış dışı bırakır","Heavy damage — pit now, one more hit ends your race"],
+  [" yarış dışı ("," is out ("],
+  ["Güvenlik aracı çıkıyor","Safety car deployed"],
+  ["Güvenlik aracı çıkıyor · geçmek yasak","Safety car deployed · no overtaking"],
+  ["Sanal güvenlik aracı · hız sınırı ","Virtual safety car · speed limit "],
+  [" km/sa"," km/h"],
+  ["Yeşil bayrak!","Green flag!"],
+  ["Grid tamam · ışıkları bekle","Grid formed · wait for the lights"],
+  ["Güvenlik aracı bu tur içeri giriyor","Safety car in this lap"],
+  ["Yeniden start · P","Restart · P"],
+  [" · taze lastikler"," · fresh tyres"],
+  ["Pit kutusu kaçırıldı","Pit box missed"],
+  ["Kazaya sebebiyet: +","Causing a collision: +"],
+  ["Pit lastiği: ","Pit tyre: "],
+  ["Lastikler bitiyor — pite gir","Tyres are worn out — pit now"],
+  ["Araç hasarlı — pitte onarılır","Car damaged — repaired in the pits"],
+  ["Erken çıkış! +","Jump start! +"],
+  [" sn ceza"," s penalty"],
+  ["Tur geçersiz: pist dışı","Lap invalid: off track"],
+  ["Pist sınırı ihlali: +","Track limits: +"],
+  ["Pist sınırı uyarısı ","Track limits warning "],
+  ["Güvenlik aracında geçiş: +","Overtaking under the safety car: +"],
+  ["Isınma turunda geçiş: +","Overtaking on the formation lap: +"],
+  ["Güvenlik aracını geçtin: +","You passed the safety car: +"],
+  ["Tur ","Lap "],
+  ["Damalı bayrak · P","Chequered flag · P"],
+  ["Son tur","Final lap"],
+  ["Zorunlu pit yapılmadı — bu tur gir","Mandatory stop not made — pit this lap"],
+  ["Uçan tur başladı","Flying lap started"],
+  ["Tur sayılmadı · son deneme","Lap not counted · last attempt"],
+  ["Başla!","Go!"],
+  [": motor arızası",": engine failure"],
+  ["Araç kullanılamaz hâlde — yarış dışı kaldın","Car is undriveable — you are out of the race"],
+  ["Isınma turu · sıranı koru, grid yerinde dur","Formation lap · hold position, stop on your grid slot"],
+  ["Sıralama: çizgiden sonraki ilk tur sayılır","Qualifying: the first lap after the line counts"],
+  ["Zorunlu: en az 1 pit, 2 farklı lastik","Mandatory: at least 1 stop, 2 different compounds"],
+  ["Pit stop serbest","Pit stops are optional"]
+];
+let LXM=null,LXR=null,LX_STATIC=null;
+function lxBuild(){
+  LXM=new Map(EN_PHRASES);
+  const esc=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),let_=/[A-Za-zÇĞİÖŞÜçğıöşüÂâ]/,keys=[...LXM.keys()].sort((a,b)=>b.length-a.length);
+  const B='A-Za-zÇĞİÖŞÜçğıöşüÂâ';
+  try{ LXR=new RegExp(keys.map(k=>(let_.test(k[0])?'(?<!['+B+'])':'')+esc(k)+(let_.test(k[k.length-1])?'(?!['+B+'])':'')).join('|'),'g'); }
+  catch(e){ LXR=new RegExp(keys.map(esc).join('|'),'g'); }      // geriye bakış desteklemeyen eski tarayıcı
+}
+function LX(s){
+  if(save.lang!=='en'||typeof s!=='string'||s.length<2||!/[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(s)) return s;
+  if(!LXR) lxBuild();
+  const e=LXM.get(s); if(e!==undefined) return e;
+  const t=s.trim(); if(t!==s){ const e2=LXM.get(t); if(e2!==undefined) return s.replace(t,()=>e2); }
+  for(const r of EN_RULES) s=s.replace(r[0],r[1]);
+  return s.replace(LXR,m=>LXM.get(m));
+}
+const tk=k=>save.lang==='en'?({Y:'S',O:'M',S:'H',G:'I',I:'W'}[k]||k):k;      // lastik harfi (İngilizcede Soft/Medium/Hard/Inter/Wet)
+// Ekrana yazılan metinler tek yerden çevrilsin diye textContent ve innerHTML atamaları araya alınır
+function lxHook(){
+  if(lxHook.done||typeof Node==='undefined'||typeof Element==='undefined'||typeof NodeFilter==='undefined') return; lxHook.done=true;
+  try{
+    const dT=Object.getOwnPropertyDescriptor(Node.prototype,'textContent'),dH=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+    if(dT&&dT.set) Object.defineProperty(Node.prototype,'textContent',{configurable:true,enumerable:dT.enumerable,get:dT.get,set(v){ dT.set.call(this,save.lang==='en'?LX(v):v); }});
+    if(dH&&dH.set) Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:dH.enumerable,get:dH.get,set(v){ dH.set.call(this,save.lang==='en'?LX(v):v); }});
+  }catch(e){}
+  LX_STATIC=[];                                     // sayfanın sabit metinleri (özgün Türkçe hâlleriyle saklanır)
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n,guard=0;
+  while((n=w.nextNode())&&guard++<5000){ const q=n.parentNode; if(!q||q.nodeName==='SCRIPT'||q.nodeName==='STYLE'||!n.nodeValue.trim()) continue; LX_STATIC.push([n,n.nodeValue]); }
+}
+function applyLang(){
+  if(LX_STATIC) for(const [n,o] of LX_STATIC) if(n.isConnected) n.nodeValue=save.lang==='en'?LX(o):o;
+  try{ for(const el of document.querySelectorAll('[data-ph]')) el.placeholder=LX(el.dataset.ph); document.documentElement.lang=save.lang; }catch(e){}
+  if(typeof TR!=='undefined'&&TR) updateRecords();
+  netLobbyRender(); netPauseUI(R.mode==='net');
+}
+
 /* ============================== ARAYÜZ ============================== */
 function show(id,on){ $(id).classList.toggle('hidden',!on); }
 const segPaint={};
@@ -2507,16 +2928,27 @@ function segInit(id,get,set){
   const el=$(id),bs=el.querySelectorAll('button');
   const paint=()=>{ for(const b of bs) b.classList.toggle('on',String(get())===b.dataset.v); };
   segPaint[id]=paint;
-  for(const b of bs) b.addEventListener('click',()=>{ set(b.dataset.v); storeSave(); paint(); });
+  for(const b of bs) b.addEventListener('click',()=>{ set(b.dataset.v); storeSave(); paint(); updateSetupSum(); });
   paint();
 }
+const DIFF_NAME={kolay:'Kolay',normal:'Normal',zor:'Zor'},WX_NAME={kuru:'Kuru',yagmur:'Yağmur',degisken:'Değişken'};
+// Seçili başlangıç ayarlarının tek satırlık özeti (ana menü düğmesi ve çevrim içi oda)
+function setupLine(o){ o=o||save; return TRACKS[o.track].name+' · '+o.laps+' tur · '+DIFF_NAME[o.diff]+' · Hava: '+WX_NAME[o.weather]; }
+function updateSetupSum(){ const el=$('setupSum'); if(el) el.textContent=setupLine()+' · '+TYRES[save.tyre].name+' lastik · Sıralama '+(save.quali?'açık':'kapalı'); if(NET.role==='host'&&NET.phase==='lobby') netLobbyCast(); }
+let setupFrom='menu';
+function openSetup(from){ setupFrom=from; show(from,false); show('setup',true); }
+function closeSetup(){ show('setup',false); show(setupFrom,true); updateSetupSum(); if(setupFrom==='online') netLobbyRender(); }
+function openHow(){ show('menu',false); show('howto',true); }
+function closeHow(){ show('howto',false); show('menu',true); if(!save.seenHow){ save.seenHow=true; storeSave(); } }
 function updateRecords(){
   const r=rec(),pv=$('trackPrev'),g=pv.getContext('2d'),pw=pv.width,phh=pv.height,pad=26,sc=Math.min((pw-2*pad)/(TR.maxX-TR.minX),(phh-2*pad)/(TR.maxZ-TR.minZ));
   const mp=i=>[pw/2+(TR.x[i]-(TR.minX+TR.maxX)/2)*sc,phh/2+(TR.z[i]-(TR.minZ+TR.maxZ)/2)*sc];
   g.clearRect(0,0,pw,phh); g.lineJoin='round';
   for(const st of [['rgba(255,255,255,.95)',9],['#ff5a1f',4]]){ g.beginPath(); for(let i=0;i<TR.N;i+=2){ const q=mp(i); if(i) g.lineTo(q[0],q[1]); else g.moveTo(q[0],q[1]); } g.closePath(); g.strokeStyle=st[0]; g.lineWidth=st[1]; g.stroke(); }
   { const q=mp(0); g.fillStyle='#fff'; g.fillRect(q[0]-2,q[1]-11,4,22); }
-  $('records').innerHTML='<span>'+TRACKS[save.track].name+' · '+(TR.L/1000).toFixed(2)+' km · '+TRACKS[save.track].desc+'</span><span>En iyi tur: <b>'+(r.lap?fmtTime(r.lap):'–')+'</b></span><span>En iyi bitiş sırası: <b>'+(r.pos?r.pos+'.':'–')+'</b></span>';
+  $('trackInfo').textContent=(TR.L/1000).toFixed(2)+' km · '+TRACKS[save.track].desc;
+  $('records').innerHTML='<span>'+TRACKS[save.track].name+'</span><span>En iyi tur: <b>'+(r.lap?fmtTime(r.lap):'–')+'</b></span><span>En iyi bitiş sırası: <b>'+(r.pos?r.pos+'.':'–')+'</b></span>';
+  updateSetupSum();
 }
 let settingsFrom='menu';
 function openSettings(from){ settingsFrom=from; show(from,false); show('settings',true); }
@@ -2529,10 +2961,12 @@ function setTrack(){          // seçilen pisti kur: veriyi ve sahneyi yeniden o
   }catch(e){ console.error(e); toast('Pist yüklenirken hata: '+(e&&e.message?e.message:e)); }
 }
 function startRace(mode){ if(mode==='career'&&save.quali) beginRace('quali'); else beginRace(mode); }       // kariyerde önce sıralama turu
-function restartRace(){ if(R.mode==='quali') beginRace('quali'); else beginRace(R.mode,R.gridUsed); }
+function restartRace(){ if(NET.role){ if(NET.role==='host') netStart(); return; } if(R.mode==='quali') beginRace('quali'); else beginRace(R.mode,R.gridUsed); }
 function beginRace(mode,grid){
   if(R.rep) endReplay();
   initAudio();
+  NET.menu=false; netPauseUI(mode==='net'); show('netTag',mode==='net');
+  try{ const fe=document.activeElement; if(fe&&fe.blur) fe.blur(); }catch(e){}      // yazı kutusunda kalan odak tuşları yutmasın
   setupRace(mode,grid); R.gridUsed=grid||null; applyLiveries(); buildViews(); setLights(0); fxReset();
   R.state='race'; acc=0;
   const form=save.formation&&(mode==='career'||mode==='split'); if(form) startFormation();
@@ -2541,6 +2975,7 @@ function beginRace(mode,grid){
   show('touch',touch.active);
   for(const i of INPUT){ i.drs=false; i.reset=false; i.tyre=false; }
   for(const p of R.players) msgFor(p,form?'Isınma turu · sıranı koru, grid yerinde dur':mode==='quali'?'Sıralama: çizgiden sonraki ilk tur sayılır':R.wet>=WEATHER.toInter?'Islak zemin · '+TYRES[p.tyre].name+' lastikle start':(R.mustPit?'Zorunlu: en az 1 pit, 2 farklı lastik':'Pit stop serbest'),4);
+  if(mode==='net') netRaceBegin();
 }
 function showQualiResults(){
   const rows=R.qualiRows,best=rows[0].t; let html='<tr><th>Sıra</th><th>Pilot</th><th>Takım</th><th>Süre</th><th>Fark</th></tr>';
@@ -2553,18 +2988,25 @@ function showQualiResults(){
 }
 function togglePause(){
   if(R.rep){ endReplay(); return; }
-  if(!inRace()) return; R.paused=!R.paused; show('pause',R.paused);
+  if(!inRace()) return;
+  if(NET.role){ NET.menu=!NET.menu; show('pause',NET.menu); return; }      // çevrim içi yarış durdurulamaz: menü yarışın üstünde açılır
+  R.paused=!R.paused; show('pause',R.paused);
   if(AU.ctx){ if(R.paused) AU.ctx.suspend(); else AU.ctx.resume(); }
 }
-function toMenu(){
+function toMenu(keepNet){
+  keepNet=keepNet===true&&!!NET.role; if(NET.role&&!keepNet) netLeave();
+  NET.menu=false; show('netTag',false);
   if(R.rep) endReplay();
   R.state='menu'; R.paused=false; seasonRace=false; if(AU.ctx) AU.ctx.resume();
   show('pause',false); show('results',false); show('settings',false); show('season',false); show('lights',false); show('touch',false); show('split',false);
   $('huds').innerHTML=''; views.length=0;
-  hidePodium(); setupRace('demo'); applyLiveries(); setLights(0); updateRecords(); fxReset(); show('menu',true);
+  hidePodium(); setupRace('demo'); applyLiveries(); setLights(0); updateRecords(); fxReset();
+  if(keepNet){ if(NET.role==='host'){ NET.phase='lobby'; NET.players=NET.players.filter((q,i)=>i===0||(q.on&&q.conn)); netLobbyCast(); } show('online',true); netLobbyRender(); }
+  else show('menu',true);
 }
 // Podyum töreni: ilk üç pilot pit binasının çatısındaki podyuma çıkar
 function startPodium(){
+  NET.menu=false; show('pause',false);
   R.state='podium'; R.podT=0; rankCars(); R.final=classify();
   show('lights',false); show('touch',false); show('split',false); show('flag',false); $('huds').classList.add('hidden');
   const P=TR.podium,top=R.final.slice(0,3),cls=['p1','p2','p3'],ord=[1,0,2]; let html='';
@@ -2587,21 +3029,22 @@ function updatePodium(dt){
   const j=Math.abs(Math.sin(R.podT*5))*0.12; if(podFigs[0]) podFigs[0].group.position.y=P.spots[0].y+j;      // birinci sevinçten zıplar
 }
 function showResults(){
+  NET.menu=false; show('pause',false);
   R.state='results'; hidePodium(); show('bGoRace',false);
-  const sea=seasonRace&&R.mode==='career'&&!!save.season; show('bAgain',!sea); show('bSeaNext',sea);
+  const sea=seasonRace&&R.mode==='career'&&!!save.season,net=!!NET.role; show('bAgain',!sea&&!net); show('bSeaNext',sea); show('bResMenu',!net); show('bResReplay',!net); show('bNetLobby',net);
   const list=R.final||classify(),L=TR.L,win=list[0]; R.final=null;
   let fl=null; for(const e of list) if(e.c.bestLap<1e9&&(!fl||e.c.bestLap<fl.bestLap)) fl=e.c;
   let html='<tr><th>Sıra</th><th>Pilot</th><th>Takım</th><th>Lastik</th><th>Toplam Süre</th><th>En İyi Tur</th><th>Puan</th></tr>';
   list.forEach((e,i)=>{
     const c=e.c,lapsDown=Math.round((win.prog-e.prog)/L);
     const pen=c.penalty+(e.rule?PIT.rulePenalty:0),pts=e.out?0:(POINTS[i]||0)+(c===fl&&i<10?1:0); e.pts=pts;
-    const tyres=c.hist.map(k=>{ const t=TYRES.find(q=>q.key===k); return '<b style="color:'+hex(t.color)+'">'+k+'</b>'; }).join('›');
+    const tyres=c.hist.map(k=>{ const t=TYRES.find(q=>q.key===k); return '<b style="color:'+hex(t.color)+'">'+tk(k)+'</b>'; }).join('›');
     const tt=e.out?'Yarış dışı ('+c.outWhy+')':(lapsDown>0?'+'+lapsDown+' tur':fmtTime(e.time)+(pen?' (+'+pen+' sn '+(e.rule&&!c.penalty?'lastik kuralı':'ceza')+')':''));
     html+='<tr class="'+(c.human>=0?'me':'')+'"><td>'+(i+1)+'</td><td><span class="chip" style="background:'+hex(c.team.c1)+';box-shadow:6px 0 0 '+hex(c.team.c2)+'"></span>&nbsp;&nbsp;'+c.name+'</td><td>'+c.team.name+'</td><td>'+tyres+'</td><td>'+tt+'</td><td class="'+(c===fl?'fl':'')+'">'+(c.bestLap<1e9?fmtTime(c.bestLap):'–')+(c===fl?' ◆':'')+'</td><td>'+(pts||'')+'</td></tr>';
   });
   $('resTable').innerHTML=html;
   const notes=[]; let changed=false;
-  for(const p of R.players){
+  for(const p of LP()){
     const pos=list.findIndex(e=>e.c===p)+1;
     notes.push((R.mode==='split'?p.name+': ':'Bitiş sıran: ')+pos+'/20'+(p.out?' (yarış dışı: '+p.outWhy+')':''));
     if(p.bestLap<1e9&&(!rec().lap||p.bestLap<rec().lap)){ rec().lap=p.bestLap; changed=true; notes.push('Yeni en iyi tur rekoru: '+fmtTime(p.bestLap)); }
@@ -2648,6 +3091,7 @@ function seasonGo(){
   seasonRace=true; startRace('career');
 }
 function bindUI(){
+  lxHook();
   $('segTrack').innerHTML=TRACKS.map((t,i)=>'<button data-v="'+i+'">'+t.name+'</button>').join('');
   segInit('segTrack',()=>save.track,v=>{ if(+v!==save.track){ save.track=+v; setTrack(); } });
   segInit('segLaps',()=>save.laps,v=>{ save.laps=+v; });
@@ -2659,6 +3103,7 @@ function bindUI(){
   $('vol').value=Math.round(save.vol*100);
   $('vol').addEventListener('input',e=>{ save.vol=clamp(+e.target.value/100,0,1); if(AU.master) AU.master.gain.value=save.vol; storeSave(); });
   $('bCareer').addEventListener('click',()=>{ seasonRace=false; startRace('career'); });
+  $('bOnline').addEventListener('click',()=>openOnline());
   $('bSplit').addEventListener('click',()=>{ seasonRace=false; startRace('split'); });
   $('bSeason').addEventListener('click',openSeason);
   $('bReplay').addEventListener('click',()=>startReplay('pause'));
@@ -2669,16 +3114,372 @@ function bindUI(){
   $('bSeaBack').addEventListener('click',()=>{ show('season',false); show('menu',true); });
   $('bSeaReset').addEventListener('click',e=>{ const b=e.currentTarget; if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='Emin misin? Tekrar tıkla'; return; } save.season=newSeason(save.season?save.season.team:4); storeSave(); openSeason(); });
   $('bSettings').addEventListener('click',()=>openSettings('menu'));
+  $('bSetup').addEventListener('click',()=>openSetup('menu'));
+  $('bSetupBack').addEventListener('click',closeSetup);
+  $('bHow').addEventListener('click',openHow);
+  $('bHowBack').addEventListener('click',closeHow);
+  segInit('segLang',()=>save.lang,v=>{ save.lang=v; applyLang(); });
+  netBindUI();
+  updateSetupSum(); applyLang();
+  if(!save.seenHow) openHow();
   $('bSetBack').addEventListener('click',closeSettings);
   $('bResume').addEventListener('click',togglePause);
   $('bRestart').addEventListener('click',()=>{ if(AU.ctx) AU.ctx.resume(); restartRace(); });
   $('bPauseSet').addEventListener('click',()=>openSettings('pause'));
-  $('bQuit').addEventListener('click',toMenu);
+  $('bQuit').addEventListener('click',()=>toMenu());
+  $('bNetLobby').addEventListener('click',()=>toMenu(true));
   $('bAgain').addEventListener('click',()=>startRace(R.mode==='quali'?'career':R.mode));
   $('bGoRace').addEventListener('click',()=>beginRace('career',R.gridNext));
-  $('bResMenu').addEventListener('click',toMenu);
+  $('bResMenu').addEventListener('click',()=>toMenu());
   $('bPodSkip').addEventListener('click',()=>{ if(R.state==='podium') showResults(); });
   window.addEventListener('resize',()=>{ renderer.setSize(window.innerWidth,window.innerHeight,false); });
+}
+
+
+/* ====================== ÇEVRİM İÇİ · ODA KODUYLA YARIŞ ======================
+   Odayı kuran tarayıcı (oda sahibi) yarışın tamamını yürütür. Konuklar yalnızca kendi girdilerini yollar ve
+   oda sahibinden gelen anlık görüntüleri ekrana yansıtır. Bağlantı: PeerJS (WebRTC veri kanalı), yalnızca bu
+   ekran açılınca yüklenir. Ağdan gelen her değer kullanılmadan önce türüne ve sınırına göre denetlenir. */
+const NET_CFG={
+  lib:'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+  prefix:'apex20-oda-', proto:1,
+  max:4, seats:[8,9,10,11],   // en çok oyuncu ve oturdukları pilot koltukları (GRID_ORDER indeksi)
+  snapEvery:4,                // kaç fizik adımında bir anlık görüntü (120/4 = saniyede 30)
+  slowEvery:30,               // kaç adımda bir yavaş eşitleme (saniyede 4)
+  delay:0.075,                // konukta ara değerleme gecikmesi (sn)
+  inputTimeout:0.7,           // konuktan bu süre girdi gelmezse aracı gazı keser (sn)
+  joinTimeout:14000,          // odaya bağlanma zaman aşımı (ms)
+  silence:9,                  // karşı taraftan bu süre hiç veri gelmezse bağlantı kopmuş sayılır (sn)
+  alphabet:'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', codeLen:5,
+};
+const NET={ role:'', phase:'', ready:false, me:0, peer:null, host:null, code:'', players:[], names:[], set:null, cfg:null,
+            tick:0, hs:'', buf:[], play:null, ev:[], lastR:{}, lastC:[], lastIn:[0,0,0,0], menu:false, bg:0, bgLast:0, pingT:0, rtt:-1, joinT:0 };
+// Yerel oyuncu(lar): çevrim içi yarışta yalnızca bu cihazdaki oyuncu
+const LP=()=>(NET.role&&R.mode==='net')?[R.players[NET.me]].filter(Boolean):R.players;
+// Sürüş yardımcıları: çevrim içi yarışta her oyuncunun kendi ayarı geçerlidir
+const AS=c=>(R.mode==='net'&&NET.cfg&&c.human>=0&&NET.cfg.players[c.human]&&NET.cfg.players[c.human].as)||save;
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+// Yavaş eşitlenen alanlar: [ad, tür, alt, üst, yalnızca oyuncu araçları]. n sayı, n0 sayı ya da boş, b mantıksal, i tam sayı, s metin, ab/an/ah diziler
+const NET_CAR=[['lapStart','n'],['bestLap','n'],['lastLap','n'],['finished','b'],['finishTime','n'],['fProg','n'],['penalty','n'],['maxLap','i',-1,99],
+  ['tyre','i',0,4],['nextTyre','i',0,4],['stops','i',0,99],['used','ab',5],['hist','ah'],['pitT','r'],['pitDur','n'],['pitPhase','i',0,9],['served','b'],
+  ['dmg','r'],['out','b'],['gone','b'],['hide','b'],['outT','n'],['outWhy','s'],['failing','b'],['spinT','r'],['bot','b'],
+  ['wear','r',0,0,1],['fuel','r',0,0,1],['temp','r',0,0,1],['ers','r',0,0,1],['slip','r',0,0,1],['gripK','r',0,0,1],['secLast','an',3,0,1],['secCol','an',3,0,1],['delta','r0',0,0,1]];
+const NET_R=[['goT','n'],['red','b'],['redCount','i',0,9],['scCount','i',0,99],['dnf','i',0,20],['yellow','b'],['leaderDone','b'],['rain','r'],['wet','r'],['wxOn','b'],['mustPit','b']];
+const r1=v=>Math.round(v*10)/10, r2=v=>Math.round(v*100)/100, r3=v=>Math.round(v*1000)/1000;
+function netEnc(v,rnd){ if(typeof v==='number') return isFinite(v)?(rnd?r3(v):v):(v>0?1e12:-1e12); if(Array.isArray(v)) return v.map(q=>netEnc(q,rnd)); return v; }
+function netDec(sp,v,cur){
+  const t=sp[1],num=x=>typeof x==='number'&&x===x;
+  if(t==='n'||t==='r') return num(v)?v:cur;
+  if(t==='r0') return v===null?null:(num(v)?v:cur);
+  if(t==='b') return !!v;
+  if(t==='i') return num(v)?clamp(Math.round(v),sp[2],sp[3]):cur;
+  if(t==='s') return cleanText(v,24);
+  if(!Array.isArray(v)) return cur;
+  if(t==='ab') return Array.from({length:sp[2]},(_,k)=>!!v[k]);
+  if(t==='an') return Array.from({length:sp[2]},(_,k)=>num(v[k])?v[k]:0);
+  if(t==='ah') return v.slice(0,12).filter(k=>TYRES.some(q=>q.key===k));
+  return cur;
+}
+function netLib(){ return window.__ApexPeer||window.Peer||(window.peerjs&&window.peerjs.Peer)||null; }
+function netLoadLib(){
+  return new Promise((res,rej)=>{
+    if(netLib()) return res();
+    const sc=document.createElement('script'); sc.src=NET_CFG.lib; sc.async=true;
+    sc.onload=()=>netLib()?res():rej(new Error('lib')); sc.onerror=()=>rej(new Error('lib'));
+    document.head.appendChild(sc);
+  });
+}
+function netSendTo(conn,m){ try{ if(conn&&conn.open) conn.send(m); }catch(e){} }
+function netTo(k,m){ const q=NET.players[k]; if(q) netSendTo(q.conn,m); }
+function netCast(m){ for(let k=1;k<NET.players.length;k++) netTo(k,m); }
+function netSend(m){ netSendTo(NET.host,m); }
+function netStatus(t){ const el=$('onStat'); if(el) el.textContent=t||''; }
+function netMyName(){ const n=cleanName($('onName').value); if(n!==save.name){ save.name=n; storeSave(); } return n; }
+const netMyAs=()=>({tc:!!save.tc,abs:!!save.abs,bAssist:!!save.bAssist});
+function netCode(){ let c=''; for(let k=0;k<NET_CFG.codeLen;k++) c+=NET_CFG.alphabet[Math.random()*NET_CFG.alphabet.length|0]; return c; }
+const NET_ERR={ lib:'Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.', none:'Oda bulunamadı. Kodu kontrol et; oda sahibinin odası açık olmalı.',
+  time:'Bağlanılamadı. Ağın doğrudan bağlantıya izin vermiyor olabilir; başka bir ağ dene.', full:'Oda dolu (en çok 4 oyuncu).', race:'Bu odada yarış sürüyor; bitince tekrar dene.',
+  ver:'Oyun sürümleri farklı: iki taraf da sayfayı yenilesin.', bye:'Oda sahibi odayı kapattı.', lost:'Oda sahibiyle bağlantı koptu.', srv:'Eşleştirme sunucusuna ulaşılamadı. Biraz sonra tekrar dene.', code:'Oda kodu 5 karakter olmalı.' };
+
+/* ---- oda kurma (oda sahibi) ---- */
+function netHost(tries){
+  if(NET.role) return; initAudio();
+  NET.role='host'; NET.phase='lobby'; NET.ready=false; NET.me=0; NET.rtt=-1;
+  NET.players=[{name:netMyName()||'OYUNCU 1',tyre:save.tyre,as:netMyAs(),conn:null,on:true}];
+  netStatus('Oda kuruluyor…'); netLobbyRender();
+  netLoadLib().then(()=>{
+    if(NET.role!=='host'||NET.peer) return;
+    const P=netLib(),code=netCode(),peer=new P(NET_CFG.prefix+code,{debug:0}); NET.peer=peer; NET.code=code;
+    peer.on('open',()=>{ if(NET.peer!==peer) return; NET.ready=true; netStatus(''); netLobbyRender(); });
+    peer.on('connection',conn=>{ if(NET.peer!==peer) return;
+      conn.on('data',m=>{ if(NET.peer===peer) netHostMsg(conn,m); });
+      conn.on('close',()=>{ if(NET.peer===peer) netDrop(conn); });
+      conn.on('error',()=>{ if(NET.peer===peer) netDrop(conn); }); });
+    peer.on('disconnected',()=>{ if(NET.peer===peer){ try{ peer.reconnect(); }catch(e){} } });      // eşleştirme sunucusu koparsa yeniden bağlan (açık bağlantılar etkilenmez)
+    peer.on('error',e=>{ if(NET.peer!==peer) return; const ty=e&&e.type;
+      if(ty==='unavailable-id'&&!NET.ready&&(tries|0)<4){ NET.peer=null; NET.role=''; try{ peer.destroy(); }catch(x){} netHost((tries|0)+1); }      // kod kullanımda: yenisini dene
+      else if(!NET.ready){ netLeave(); netStatus(NET_ERR.srv); netLobbyRender(); } });
+  },()=>{ if(NET.role==='host'&&!NET.peer){ netLeave(); netStatus(NET_ERR.lib); netLobbyRender(); } });
+}
+function netHostMsg(conn,m){
+  if(!m||typeof m!=='object') return;
+  const k=NET.players.findIndex(q=>q.conn===conn);
+  if(m.t==='hello'){
+    if(k>=0) return;
+    const no=m.v!==NET_CFG.proto?'ver':(NET.phase!=='lobby'?'race':(NET.players.length>=NET_CFG.max?'full':''));
+    if(no){ netSendTo(conn,{t:'no',why:no}); return; }
+    const a=m.as&&typeof m.as==='object'?m.as:{};
+    NET.players.push({name:cleanName(m.name)||('OYUNCU '+(NET.players.length+1)),tyre:[0,1,2].includes(m.tyre)?m.tyre:1,as:{tc:a.tc!==false,abs:a.abs!==false,bAssist:a.bAssist===true},conn,on:true});
+    netLobbyCast(); return;
+  }
+  if(k<1) return;
+  if(m.t==='i'&&Array.isArray(m.a)){
+    const I=INPUT[k],n=v=>(typeof v==='number'&&v===v)?v:0,f=m.f|0;
+    I.thr=clamp(n(m.a[0]),0,1); I.brk=clamp(n(m.a[1]),0,1); I.steer=clamp(n(m.a[2]),-1,1); I.ers=!!(f&1); I.back=!!(f&2);
+    if(f&4) I.drs=true; if(f&8) I.reset=true; if(f&16) I.tyre=true;
+    NET.lastIn[k]=performance.now();
+  } else if(m.t==='p') netSendTo(conn,{t:'q',n:m.n});
+  else if(m.t==='bye') netDrop(conn);
+}
+function netDrop(conn){
+  const k=NET.players.findIndex(q=>q.conn===conn); if(k<1) return;
+  const q=NET.players[k];
+  if(NET.phase==='lobby'){ NET.players.splice(k,1); netLobbyCast(); return; }
+  if(!q.on) return; q.on=false; q.conn=null;
+  const c=R.mode==='net'?R.players[k]:null; if(c&&!c.finished&&!c.out) c.bot=true;
+  toast(q.name+' bağlantısı koptu · aracını yapay zekâ sürüyor'); netTag();
+}
+function netLobbyCast(){
+  if(NET.role!=='host') return;
+  const set={track:save.track,laps:save.laps,diff:save.diff,weather:save.weather},names=NET.players.map(q=>q.name);
+  for(let k=1;k<NET.players.length;k++) netTo(k,{t:'lobby',me:k,players:names,set});
+  netLobbyRender();
+}
+function netStart(){
+  if(NET.role!=='host'||!NET.ready) return;
+  NET.players=NET.players.filter((q,i)=>i===0||(q.on&&q.conn));
+  const me=NET.players[0]; me.name=netMyName()||me.name; me.tyre=save.tyre; me.as=netMyAs();
+  NET.cfg={track:save.track,laps:save.laps,diff:save.diff,weather:save.weather,players:NET.players.map(q=>({name:q.name,tyre:q.tyre,as:q.as}))};
+  NET.phase='race';
+  for(let k=1;k<NET.players.length;k++){ INPUT[k].thr=INPUT[k].brk=INPUT[k].steer=0; NET.lastIn[k]=performance.now(); netTo(k,{t:'start',me:k,cfg:NET.cfg}); }
+  show('online',false); beginRace('net');
+}
+// Her fizik adımından sonra: anlık görüntü, yavaş eşitleme ve yarış sonu bildirimi
+function netHostStep(){
+  NET.tick++;
+  if(NET.tick%30===0){ const now=performance.now();
+    for(let k=1;k<NET.players.length;k++){ const I=INPUT[k],q=NET.players[k],gap=now-NET.lastIn[k]; if(!q.on) continue;
+      if(gap>NET_CFG.silence*1000) netDrop(q.conn);                                    // uzun süredir ses yok: bağlantı koptu say
+      else if(gap>NET_CFG.inputTimeout*1000){ I.thr=0; I.brk=0.25; I.steer=0; I.ers=false; } } }
+  if(R.state!==NET.hs){ NET.hs=R.state;
+    if(R.state==='podium'||R.state==='results'){ netSlow(true); netCast({t:'end',st:R.state}); return; }
+    if(R.state==='ending'){ netSlow(false); netCast({t:'end',st:'ending'}); } }
+  if(!inRace()) return;
+  if(NET.tick%NET_CFG.snapEvery===0) netSnap();
+  if(NET.tick%NET_CFG.slowEvery===0) netSlow(false);
+}
+function netSnap(){
+  const cs=R.cars.map(c=>[r2(c.x),r2(c.z),r3(c.h),r2(c.v),r2(c.steer),c.idx,c.lap,r1(c.thr),r1(c.brk),c.gear,r2(c.rpm),r3(c.beta),r1(c.latAcc),r2(c.flap),
+    (c.drs?1:0)|(c.lock?2:0)|(c.ersOn?4:0)|(c.wrong?8:0)|(c.drsOK?16:0)|(c.inLane?32:0)|((c.surf&3)<<6)]);
+  const sc=R.scCar,m={t:'s',k:NET.tick,T:r3(R.t),h:[R.lightsOn,R.started?1:0],c:cs,sc:sc?[r2(sc.x),r2(sc.z),r3(sc.h),r2(sc.v)]:0};
+  if(NET.ev.length){ m.e=NET.ev; NET.ev=[]; }
+  netCast(m);
+}
+function netSlow(full){
+  const o={t:'d',R:{},c:[]}; let any=false;
+  for(const sp of NET_R){ const v=netEnc(R[sp[0]],sp[1]==='r'),j=JSON.stringify(v); if(full||NET.lastR[sp[0]]!==j){ NET.lastR[sp[0]]=j; o.R[sp[0]]=v; any=true; } }
+  const nt=R.neut?R.neut.type:''; if(full||NET.lastR._nt!==nt){ NET.lastR._nt=nt; o.R._nt=nt; any=true; }
+  R.cars.forEach((c,i)=>{ const L=NET.lastC[i]||(NET.lastC[i]={}); let d=null;
+    for(const sp of NET_CAR){ if(sp[4]&&c.human<0) continue; const v=netEnc(c[sp[0]],sp[1][0]==='r'),j=JSON.stringify(v); if(full||L[sp[0]]!==j){ L[sp[0]]=j; if(v!==undefined) (d||(d={}))[sp[0]]=v; } }
+    if(d) o.c.push([i,d]); });
+  if(!any&&!o.c.length) return;
+  const all=o.c;                                    // büyük eşitlemeler parçalara bölünür (veri kanalının ileti boyutu sınırı)
+  for(let k=0;k<Math.max(1,all.length);k+=5) netCast({t:'d',R:k?{}:o.R,c:all.slice(k,k+5)});
+}
+function netRaceBegin(){
+  NET.tick=0; NET.hs='race'; NET.ev=[]; NET.lastR={}; NET.lastC=[]; NET.buf=[]; NET.play=null; NET.pingT=0; NET.lastSnap=performance.now();
+  if(NET.role==='host') netSlow(true);
+  netTag();
+}
+function netTag(){ const el=$('netTag'); if(!el||!NET.role) return; const n=NET.role==='host'?NET.players.filter(q=>q.on).length:NET.names.length;
+  el.textContent='ODA '+NET.code+' · '+n+' oyuncu'+(NET.role==='guest'&&NET.rtt>=0?' · gecikme '+Math.round(NET.rtt)+' ms':''); }
+// Oda sahibinin sekmesi arka plana alınırsa yarış durmasın: tarayıcı çizimi durdurur, benzetim zamanlayıcıyla sürer
+function netVis(){
+  if(NET.role!=='host') return;
+  if(document.hidden){ INPUT[0].thr=0; INPUT[0].steer=0; NET.bgLast=performance.now(); if(!NET.bg) NET.bg=setInterval(netBgTick,250); }
+  else if(NET.bg){ clearInterval(NET.bg); NET.bg=0; acc=0; }
+}
+function netBgTick(){
+  if(NET.role!=='host'||!document.hidden){ if(NET.bg){ clearInterval(NET.bg); NET.bg=0; } return; }
+  const now=performance.now(),dt=Math.min(1.5,(now-NET.bgLast)/1000); NET.bgLast=now;
+  if(!inRace()||R.mode!=='net') return;
+  let n=Math.round(dt/PHYS.dt); while(n-->0&&inRace()){ simStep(PHYS.dt); netHostStep(); }
+  rankCars();
+}
+
+/* ---- odaya katılma (konuk) ---- */
+function netJoin(){
+  if(NET.role) return; initAudio();
+  const code=String($('onCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,NET_CFG.codeLen);
+  if(code.length!==NET_CFG.codeLen){ netStatus(NET_ERR.code); return; }
+  NET.role='guest'; NET.phase='join'; NET.ready=false; NET.code=code; NET.names=[]; NET.set=null; NET.rtt=-1;
+  const name=netMyName(); netStatus('Odaya bağlanılıyor…'); netLobbyRender();
+  const fail=why=>{ netLeave(); netStatus(NET_ERR[why]||NET_ERR.time); netLobbyRender(); };
+  NET.joinT=setTimeout(()=>{ if(NET.role==='guest'&&NET.phase==='join') fail('time'); },NET_CFG.joinTimeout);
+  netLoadLib().then(()=>{
+    if(NET.role!=='guest'||NET.peer) return;
+    const P=netLib(),peer=new P(undefined,{debug:0}); NET.peer=peer;
+    peer.on('open',()=>{ if(NET.peer!==peer) return;
+      const conn=peer.connect(NET_CFG.prefix+code,{reliable:true,serialization:'json'}); NET.host=conn;
+      conn.on('open',()=>{ if(NET.peer===peer) netSendTo(conn,{t:'hello',v:NET_CFG.proto,name,tyre:save.tyre,as:netMyAs()}); });
+      conn.on('data',m=>{ if(NET.peer===peer) netGuestMsg(m); });
+      conn.on('close',()=>{ if(NET.peer===peer) netLost('lost'); });
+      conn.on('error',()=>{ if(NET.peer===peer) netLost('lost'); }); });
+    peer.on('error',e=>{ if(NET.peer!==peer) return; const ty=e&&e.type;
+      if(ty==='peer-unavailable') fail('none'); else if(NET.phase==='join') fail(ty==='network'||ty==='server-error'||ty==='socket-error'||ty==='socket-closed'?'srv':'time'); });
+  },()=>{ if(NET.role==='guest'&&!NET.peer) fail('lib'); });
+}
+function netLost(why){            // oda sahibi gitti ya da bağlantı koptu: ana menüye dön, nedenini göster
+  if(NET.role!=='guest') return;
+  const inGame=NET.phase==='race'&&R.state!=='menu';
+  netLeave(); netStatus(NET_ERR[why]||NET_ERR.lost);
+  if(inGame){ toMenu(); toast(NET_ERR[why]||NET_ERR.lost); } else netLobbyRender();
+}
+function netCfgOk(c){
+  return !!c&&typeof c==='object'&&Number.isInteger(c.track)&&!!TRACKS[c.track]&&[3,5,10,20].includes(c.laps)&&typeof c.diff==='string'&&own(AI_CFG.difficulty,c.diff)&&typeof c.weather==='string'&&own(WX_NAME,c.weather);
+}
+function netGuestMsg(m){
+  if(!m||typeof m!=='object') return;
+  if(m.t==='s'){ if(NET.phase==='race'&&R.mode==='net') netOnSnap(m); }
+  else if(m.t==='d'){ if(NET.phase==='race'&&R.mode==='net') netOnSlow(m); }
+  else if(m.t==='lobby'){
+    if(!Array.isArray(m.players)||!netCfgOk(m.set)) return;
+    clearTimeout(NET.joinT); NET.ready=true; if(NET.phase==='join') NET.phase='lobby';
+    NET.names=m.players.slice(0,NET_CFG.max).map((n,i)=>cleanName(n)||('OYUNCU '+(i+1))); NET.me=clamp(m.me|0,1,Math.max(1,NET.names.length-1));
+    NET.set={track:m.set.track,laps:m.set.laps,diff:m.set.diff,weather:m.set.weather};
+    netStatus(''); netLobbyRender();
+  }
+  else if(m.t==='start'){
+    const c=m.cfg; if(!netCfgOk(c)||!Array.isArray(c.players)||c.players.length<2||c.players.length>NET_CFG.max) return;
+    clearTimeout(NET.joinT);
+    NET.cfg={track:c.track,laps:c.laps,diff:c.diff,weather:c.weather,players:c.players.map((q,i)=>{ q=q&&typeof q==='object'?q:{}; const a=q.as&&typeof q.as==='object'?q.as:{};
+      return {name:cleanName(q.name)||('OYUNCU '+(i+1)),tyre:[0,1,2].includes(q.tyre)?q.tyre:1,as:{tc:a.tc!==false,abs:a.abs!==false,bAssist:a.bAssist===true}}; })};
+    NET.names=NET.cfg.players.map(q=>q.name); NET.me=clamp(m.me|0,1,NET.cfg.players.length-1); NET.ready=true; NET.phase='race';
+    if(save.track!==c.track){ save.track=c.track; setTrack(); if(segPaint.segTrack) segPaint.segTrack(); }
+    for(const id of ['online','menu','setup','howto','settings']) show(id,false);
+    beginRace('net');
+  }
+  else if(m.t==='m'){ if(R.mode==='net'&&NET.phase==='race') msgFor(R.players[NET.me],String(m.x==null?'':m.x).slice(0,140),clamp(+m.d||2,0.5,8),!!m.w); }
+  else if(m.t==='end'){
+    if(R.mode!=='net'||NET.phase!=='race'||!inRace()) return;
+    if(m.st==='ending'){ R.state='ending'; R.endT=0; }
+    else if(m.st==='podium'){ rankCars(); startPodium(); }
+    else if(m.st==='results'){ rankCars(); showResults(); }
+  }
+  else if(m.t==='q'){ if(typeof m.n==='number'){ NET.rtt=clamp(performance.now()-m.n,0,5000); netTag(); } }
+  else if(m.t==='no'){ const why=own(NET_ERR,m.why)?m.why:'time'; netLeave(); netStatus(NET_ERR[why]); netLobbyRender(); }
+  else if(m.t==='bye') netLost('bye');
+}
+function netOnSnap(m){
+  if(!Array.isArray(m.c)||m.c.length!==R.cars.length||typeof m.k!=='number'||!Array.isArray(m.h)) return;
+  for(const q of m.c) if(!Array.isArray(q)||q.length<15) return;
+  m.Tk=m.k/120; const B=NET.buf;
+  if(B.length&&m.Tk<=B[B.length-1].Tk) return;
+  B.push(m); if(B.length>12) B.shift(); NET.lastSnap=performance.now();
+  const tgt=m.Tk-NET_CFG.delay; if(NET.play==null||Math.abs(tgt-NET.play)>0.3) NET.play=tgt; else NET.play+=(tgt-NET.play)*0.08;
+  if(Array.isArray(m.e)) for(const e of m.e.slice(0,24)){ if(!Array.isArray(e)) continue;
+    if(e[0]==='f') fxImpact(+e[1]||0,+e[2]||0,+e[3]||0,+e[4]||0,clamp(e[5]|0,0,14));
+    else if(e[0]==='c'&&(e[2]|0)===NET.me) playCrash(clamp(+e[1]||0,0,1)); }
+}
+function netOnSlow(m){
+  if(m.R&&typeof m.R==='object'){
+    for(const sp of NET_R) if(own(m.R,sp[0])) R[sp[0]]=netDec(sp,m.R[sp[0]],R[sp[0]]);
+    if(own(m.R,'_nt')){ const nt=m.R._nt; R.neut=(nt==='sc'||nt==='vsc'||nt==='form')?{type:nt}:null; }
+  }
+  if(Array.isArray(m.c)) for(const e of m.c){
+    if(!Array.isArray(e)) continue; const c=R.cars[e[0]|0],d=e[1]; if(!c||!d||typeof d!=='object') continue; const ty=c.tyre;
+    for(const sp of NET_CAR) if(own(d,sp[0])) c[sp[0]]=netDec(sp,d[sp[0]],c[sp[0]]);
+    if(c.tyre!==ty) R.tyreDirty=true;
+  }
+}
+// Konuğun her karesi: girdiyi yolla, son iki anlık görüntü arasında ara değerle
+function netGuestFrame(dt){
+  const I=INPUT[0],M=INPUT[NET.me],now=performance.now();
+  netSend({t:'i',a:[r2(I.thr),r2(I.brk),r2(I.steer)],f:(I.ers?1:0)|(I.back?2:0)|(I.drs?4:0)|(I.reset?8:0)|(I.tyre?16:0)});
+  if(M!==I){ M.thr=I.thr; M.brk=I.brk; M.steer=I.steer; M.ers=I.ers; M.back=I.back; }
+  I.drs=I.reset=I.tyre=false;
+  if(now-NET.pingT>2000){ NET.pingT=now; netSend({t:'p',n:now}); }
+  if(NET.lastSnap&&now-NET.lastSnap>NET_CFG.silence*1000){ netLost('lost'); return; }
+  const B=NET.buf; if(!B.length||NET.play==null) return;
+  NET.play+=dt;
+  let a=B[0],b=B[B.length-1];
+  if(NET.play<=a.Tk) b=a;
+  else if(NET.play>=b.Tk){ if(B.length>1) a=B[B.length-2]; }
+  else for(let k=B.length-1;k>0;k--) if(B[k-1].Tk<=NET.play){ a=B[k-1]; b=B[k]; break; }
+  const span=b.Tk-a.Tk,f=span>0?clamp((NET.play-a.Tk)/span,0,1.25):1,f1=Math.min(f,1),L=TR.L,N=TR.N;
+  R.cars.forEach((c,i)=>{
+    const p=a.c[i],q=b.c[i],jump=Math.abs(q[0]-p[0])+Math.abs(q[1]-p[1])>30,g=jump?1:f,g1=Math.min(g,1);      // ışınlanma (yeniden dizilme, piste dönüş): ara değer yok
+    c.x=lerp(p[0],q[0],g); c.z=lerp(p[1],q[1],g); c.h=p[2]+wrapPi(q[2]-p[2])*g; c.v=lerp(p[3],q[3],g1); c.steer=lerp(p[4],q[4],g1);
+    c.idx=clamp(q[5]|0,0,N-1); locate(c);
+    let lap=q[6]|0; const sq=c.idx*TR.ds; if(sq<L*0.25&&c.s>L*0.75) lap--; else if(sq>L*0.75&&c.s<L*0.25) lap++;      // çizgi geçişinde tur ile konum tutarlı kalsın
+    c.lap=lap; c.thr=+q[7]||0; c.brk=+q[8]||0; c.gear=q[9]|0; c.rpm=+q[10]||0; c.beta=+q[11]||0; c.latAcc=+q[12]||0; c.flap=lerp(+p[13]||0,+q[13]||0,g1);
+    const fl=q[14]|0; c.drs=!!(fl&1); c.lock=!!(fl&2); c.ersOn=!!(fl&4); c.wrong=!!(fl&8); c.drsOK=!!(fl&16); c.inLane=!!(fl&32); c.surf=(fl>>6)&3;
+    c.wheelRot+=c.lock?0:c.v*dt/0.36; if(c.pitT>0) c.pitT=Math.max(0.01,c.pitT-dt);
+  });
+  R.t=lerp(+a.T||0,+b.T||0,f1);
+  const on=clamp(b.h[0]|0,0,5),st=!!b.h[1];
+  if(on!==R.lightsOn){ R.lightsOn=on; setLights(on); if(on>0) beep(520,0.16,0.5); }
+  if(st!==R.started){ R.started=st; if(st){ setLights(0); beep(1040,0.6,0.55); } }
+  if(Array.isArray(b.sc)){
+    if(!R.scCar) R.scCar=Object.assign(blankCar(),{isSC:true,human:-1,name:'Güvenlik Aracı',code:'GA',slot:99,drv:99,team:{name:'',c1:0xf2f2f2,c2:0xffa000}});
+    const p=Array.isArray(a.sc)?a.sc:b.sc,q=b.sc,sc=R.scCar; sc.x=lerp(+p[0]||0,+q[0]||0,f1); sc.z=lerp(+p[1]||0,+q[1]||0,f1); sc.h=(+p[2]||0)+wrapPi((+q[2]||0)-(+p[2]||0))*f1; sc.v=+q[3]||0;
+  } else R.scCar=null;
+}
+
+/* ---- ortak ---- */
+function netLeave(){
+  const role=NET.role,peer=NET.peer;
+  NET.role=''; NET.phase=''; NET.ready=false; NET.peer=null; NET.menu=false; clearTimeout(NET.joinT);
+  if(role==='host') for(const q of NET.players) netSendTo(q.conn,{t:'bye'}); else netSendTo(NET.host,{t:'bye'});
+  NET.players=[]; NET.host=null; NET.names=[]; NET.buf=[];
+  if(NET.bg){ clearInterval(NET.bg); NET.bg=0; }
+  if(peer) setTimeout(()=>{ try{ peer.destroy(); }catch(e){} },200);      // "kapattı" iletisinin gitmesi için kısa bekleme
+  const el=$('netTag'); if(el) el.classList.add('hidden');
+}
+function netPauseUI(net){
+  $('pauseTitle').textContent=net?'Yarış sürüyor':'Duraklatıldı';
+  show('bReplay',!net); show('bRestart',!net||NET.role==='host');
+  $('bQuit').textContent=net?(NET.role==='host'?'Odayı Kapat ve Çık':'Odadan Ayrıl'):'Ana Menü';
+}
+function openOnline(code){
+  for(const id of ['menu','howto']) show(id,false); show('online',true);
+  $('onName').value=save.name||''; if(code) $('onCode').value=code;
+  if(!NET.role) netStatus(''); netLobbyRender();
+}
+function netLobbyRender(){
+  const room=!!NET.role&&NET.ready,host=NET.role==='host';
+  show('onHome',!NET.role); show('onLobby',room);
+  $('bOnBack').textContent=NET.role?(host?'Odayı Kapat':'Odadan Ayrıl'):'Geri';
+  if(!room) return;
+  $('onCodeShow').textContent=NET.code;
+  const names=host?NET.players.map(q=>q.name):NET.names;
+  $('onList').innerHTML=names.map((n,i)=>'<div>'+cleanName(n)+'<span>'+(i===0?'Oda sahibi':'Oyuncu '+(i+1))+(i===NET.me?' · sen':'')+'</span></div>').join('');
+  const set=host?save:NET.set;
+  $('onSet').textContent=(set?setupLine(set):'')+(host?(names.length<2?' · Arkadaşların kodu girince burada görünür; tek başına da başlatabilirsin':''):' · Oda sahibinin yarışı başlatması bekleniyor');
+  show('bNetStart',host); show('bNetSetup',host);
+}
+function netBindUI(){
+  $('bHost').addEventListener('click',()=>netHost(0));
+  $('bJoin').addEventListener('click',netJoin);
+  $('bNetStart').addEventListener('click',netStart);
+  $('bNetSetup').addEventListener('click',()=>openSetup('online'));
+  $('bOnBack').addEventListener('click',()=>{ if(NET.role){ netLeave(); netStatus(''); netLobbyRender(); } else { show('online',false); show('menu',true); } });
+  $('bCopy').addEventListener('click',()=>{
+    let txt=NET.code; try{ if(window.top===window) txt=location.origin+location.pathname+'?oda='+NET.code; }catch(e){}
+    try{ navigator.clipboard.writeText(txt).then(()=>netStatus('Kopyalandı: '+txt),()=>netStatus('Kopyalanamadı · kodu elle paylaş: '+NET.code)); }catch(e){ netStatus('Kopyalanamadı · kodu elle paylaş: '+NET.code); }
+  });
+  $('onCode').addEventListener('input',e=>{ const v=String(e.target.value||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(v!==e.target.value) e.target.value=v; });
+  try{ const q=new URLSearchParams(location.search).get('oda'); if(q){ save.seenHow=true; openOnline(String(q).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,NET_CFG.codeLen)); } }catch(e){}      // davet bağlantısı: kod dolu gelir
 }
 
 /* ============================ ANA DÖNGÜ ============================ */
@@ -2687,9 +3488,11 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.1,Math.max(0,(now-last)/1000)); last=now;
   if(inRace()&&!R.paused){
-    readInput(); acc+=dt; let n=0;
-    while(acc>=PHYS.dt&&n<14){ simStep(PHYS.dt); acc-=PHYS.dt; n++; if(!inRace()) break; }
-    if(n>=14) acc=0;
+    readInput();
+    if(NET.role==='guest') netGuestFrame(dt);              // konuk: benzetim yok, oda sahibinden gelen görüntü yansıtılır
+    else { acc+=dt; let n=0;
+      while(acc>=PHYS.dt&&n<14){ simStep(PHYS.dt); if(NET.role==='host') netHostStep(); acc-=PHYS.dt; n++; if(!inRace()) break; }
+      if(n>=14) acc=0; }
     rankCars();
   } else if(R.state==='menu'){                      // gösteri yarışı
     acc+=dt; let n=0; while(acc>=PHYS.dt&&n<14){ simStep(PHYS.dt); acc-=PHYS.dt; n++; }
