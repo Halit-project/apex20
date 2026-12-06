@@ -219,7 +219,7 @@ body.touch .h-radio{top:74px;right:8px;font-size:12px;max-width:58vw}
 #onHome,#onLobby{display:flex;flex-direction:column;gap:14px;align-items:center}
 .codeBox{display:flex;flex-direction:column;align-items:center;gap:6px}
 .codeBox b{font-size:46px;line-height:1;letter-spacing:.22em;color:var(--acc2);user-select:text;-webkit-user-select:text}
-#onList{display:flex;flex-direction:column;gap:6px;min-width:280px}
+#onList{display:flex;flex-direction:column;gap:6px;min-width:280px;max-height:34vh;overflow:auto}
 #onList div{display:flex;justify-content:space-between;gap:16px;background:rgba(255,255,255,.06);border-radius:6px;padding:7px 12px;font-weight:700}
 #onList div span{color:var(--dim);font-weight:600;font-size:12px}
 #onRooms{display:flex;flex-direction:column;gap:6px;min-width:min(90vw,440px)}
@@ -309,7 +309,7 @@ body.touch #lights{top:19%}
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
   <div id="board"></div>
-  <div id="ver">Sürüm 29</div>
+  <div id="ver">Sürüm 30</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -346,11 +346,11 @@ body.touch #lights{top:19%}
   <h2>Çevrim İçi Yarış</h2>
   <div id="onHome">
     <div class="opt"><label>Adın</label><input class="txt" type="text" id="onName" maxlength="10" autocomplete="off" spellcheck="false" data-ph="Adını yaz"></div>
-    <button class="btn big" id="bQuick">Hızlı Eşleş</button>
+    <button class="btn big" id="bQuick">Yarış Bul</button>
     <div id="onRooms"></div>
     <button class="btn" id="bHost">Arkadaşlarınla Oda Kur</button>
     <div class="row"><input class="txt" type="text" id="onCode" maxlength="5" autocomplete="off" spellcheck="false" data-ph="ODA KODU"><button class="btn" id="bJoin">Odaya Katıl</button></div>
-    <p class="note">Hızlı Eşleş seni açık bir odaya sokar ya da herkese açık bir oda kurar. Arkadaşlarınla oynamak için oda kur ve kodu yolla. Bir odada en çok 4 oyuncu yarışır, kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.</p>
+    <p class="note">Yarış Bul seni bekleyen oyuncuların yanına koyar; ikinci oyuncu gelince geri sayım başlar ve yarış kendiliğinden başlar. Arkadaşlarınla oynamak için oda kur ve kodu yolla. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.</p>
   </div>
   <div id="onLobby" class="hidden">
     <div class="codeBox"><span class="note">Oda kodu</span><b id="onCodeShow">·····</b><button class="btn sm" id="bCopy">Kodu Kopyala</button></div>
@@ -871,7 +871,7 @@ const inDrsZone=s=> s>=TR.L-TRACK_CFG.drsBefore || s<=TRACK_CFG.drsAfter || (TR.
 const R={ state:'menu', mode:'career', laps:5, diff:'normal', cars:[], order:[], players:[], t:0, seqT:0, started:false,
           lightsOn:0, goDelay:1, leaderDone:false, endT:0, stepN:0, fastest:null, paused:false,
           rain:0, rainT:0, wet:0, wetProf:0, wxEv:[], wxOn:false };
-const INPUT=[{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false,pit:false},{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false,pit:false},{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false,pit:false},{thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false,pit:false}];      // 0-1: yerel oyuncular; çevrim içi yarışta 0-3: odadaki oyuncular
+const INPUT=Array.from({length:20},()=>({thr:0,brk:0,steer:0,drs:false,reset:false,tyre:false,ers:false,back:false,pit:false}));      // 0-1: yerel oyuncular; çevrim içi yarışta 0-3: odadaki oyuncular
 
 const elite=c=>c.human<0&&c.drv<AI_CFG.elite&&!c.isSC;
 const CALM=AI_CFG.calm;
@@ -2926,6 +2926,7 @@ const EN_RULES=[
   [/Strateji: (\d+)\. tur civarı pit · en az iki farklı lastik/g,'Strategy: pit around lap $1 · at least two different compounds'],
   [/(\S+) lastik · Sıralama (açık|kapalı)/g,(m,a,b)=>a+' tyres · Qualifying '+(b==='açık'?'on':'off')],
   [/(\d+) tur(?![A-Za-zçğıöşü])/g,(m,n)=>n+(n==='1'?' lap':' laps')],
+  [/Yarış (\d+) sn sonra başlıyor · /g,'Race starts in $1 s · '],
   [/(\d+)\/(\d+) oyuncu(?![a-zçğıöşü])/g,'$1/$2 players'],
   [/(\d+) oyuncu(?![a-zçğıöşü])/g,(m,n)=>n+(n==='1'?' player':' players')],
   [/gecikme (\d+) ms/g,'ping $1 ms'],
@@ -2991,14 +2992,15 @@ const EN_PHRASES=[
   ["Çevrim İçi Yarış","Online Race"],
   ["Adın","Your name"],
   ["Adını yaz","Type your name"],
-  ["Hızlı Eşleş","Quick Match"],
+  ["Oyuncu bekleniyor · ikinci oyuncu gelince geri sayım başlar","Waiting for players · the countdown starts when a second player arrives"],
+  ["Yarış Bul","Find Race"],
   ["Arkadaşlarınla Oda Kur","Create Room for Friends"],
   ["Açık odalar","Open rooms"],
   ["Katıl","Join"],
   ["Herkese Aç","Make Public"],
   ["Herkese Açık ✓","Public ✓"],
   [" · oda herkese açık: listede görünüyor, isteyen katılabilir"," · room is public: listed, anyone can join"],
-  ["Şu an açık oda yok · Hızlı Eşleş senin için herkese açık bir oda kurar","No open rooms right now · Quick Match will create a public room for you"],
+  ["Şu an bekleyen yok · Yarış Bul seni sıraya alır","Nobody is waiting right now · Find Race puts you in the queue"],
   ["Oda listesine ulaşılamadı","Could not reach the room list"],
   ["Eşleşme aranıyor…","Looking for a match…"],
   ["Zaman Denemesi · Rekor Turu","Time Trial · Record Lap"],
@@ -3060,13 +3062,13 @@ const EN_PHRASES=[
   ["Kodu Kopyala","Copy Invite"],
   ["Yarışı Başlat","Start Race"],
   ["Geri","Back"],
-  ["Hızlı Eşleş seni açık bir odaya sokar ya da herkese açık bir oda kurar. Arkadaşlarınla oynamak için oda kur ve kodu yolla. Bir odada en çok 4 oyuncu yarışır, kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.","Quick Match puts you in an open room or creates a public one. To play with friends, create a room and send them the code. Up to 4 players race in a room and the AI drives the other cars. The race runs on the host's computer, so the host must keep the tab open and in front. Browsers connect directly to each other; some school, office and mobile networks block this."],
+  ["Yarış Bul seni bekleyen oyuncuların yanına koyar; ikinci oyuncu gelince geri sayım başlar ve yarış kendiliğinden başlar. Arkadaşlarınla oynamak için oda kur ve kodu yolla. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.","Find Race puts you with waiting players; a countdown starts when a second player arrives and the race starts by itself. To play with friends, create a room and send them the code. Up to 20 players join a race; the AI drives the remaining cars. The race runs on the host's computer, so the host must keep the tab open and in front. Browsers connect directly to each other; some school, office and mobile networks block this."],
   ["Oda kuruluyor…","Creating room…"],
   ["Odaya bağlanılıyor…","Connecting to room…"],
   ["Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.","Could not load the connection library. Check your internet connection."],
   ["Oda bulunamadı. Kodu kontrol et; oda sahibinin odası açık olmalı.","Room not found. Check the code; the host must have the room open."],
   ["Odaya bağlanılamadı. Kodu ve odanın açık olduğunu kontrol et; yine olmazsa ağın doğrudan bağlantıya izin vermiyor olabilir.","Could not connect to the room. Check the code and that the room is open; if it still fails, your network may block direct connections."],
-  ["Oda dolu (en çok 4 oyuncu).","Room is full (4 players max)."],
+  ["Oda dolu.","Room is full."],
   ["Bu odada yarış sürüyor; bitince tekrar dene.","A race is running in this room; try again when it ends."],
   ["Oyun sürümleri farklı: iki taraf da sayfayı yenilesin.","Game versions differ: both sides should reload the page."],
   ["Oda sahibi odayı kapattı.","The host closed the room."],
@@ -3619,8 +3621,10 @@ const NET_CFG={
   lib2:'https://cdn.jsdelivr.net/npm/trystero@0.21.8/+esm',           // 2. yol: Trystero (Nostr aktarıcıları)
   appId:'apex20-yaris',
   prefix:'apex20-oda-', proto:2,
-  max:4, seats:[8,9,10,11],   // en çok oyuncu ve oturdukları pilot koltukları (GRID_ORDER indeksi)
+  max:20, seats:[9,10,8,11,7,12,6,13,5,14,4,15,3,16,17,18,19,2,1,0],   // en çok oyuncu ve oturdukları pilot koltukları (GRID_ORDER indeksi): ortadan dışa; en güçlü üç koltuk en son dolar
+  autoWait:30, autoJoinPad:8,  // eşleşme odası: ikinci oyuncu gelince geri sayım (sn); her yeni oyuncuda en az bu kadar süre kalır
   snapEvery:4,                // kaç fizik adımında bir anlık görüntü (120/4 = saniyede 30)
+  snapEveryBig:6,             // 8'den çok oyuncu varken (120/6 = saniyede 20)
   slowEvery:30,               // kaç adımda bir yavaş eşitleme (saniyede 4)
   delay:0.075,                // konukta ara değerleme gecikmesi (sn)
   inputTimeout:0.7,           // konuktan bu süre girdi gelmezse aracı gazı keser (sn)
@@ -3629,7 +3633,7 @@ const NET_CFG={
   alphabet:'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', codeLen:5,
 };
 const NET={ role:'', phase:'', ready:false, me:0, peer:null, host:null, code:'', players:[], names:[], set:null, cfg:null,
-            tick:0, hs:'', buf:[], play:null, ev:[], lastR:{}, lastC:[], lastIn:[0,0,0,0], menu:false, bg:0, bgLast:0, pingT:0, rtt:-1, joinT:0, hostT:0, warm:null, myName:'', libs:null, libP:null, pub:false };
+            tick:0, hs:'', buf:[], play:null, ev:[], lastR:{}, lastC:[], lastIn:new Array(20).fill(0), menu:false, bg:0, bgLast:0, pingT:0, rtt:-1, joinT:0, hostT:0, warm:null, myName:'', libs:null, libP:null, pub:false, auto:false, cdEnd:0, cdShown:-1 };
 // Yerel oyuncu(lar): çevrim içi yarışta yalnızca bu cihazdaki oyuncu
 const LP=()=>(NET.role&&R.mode==='net')?[R.players[NET.me]].filter(Boolean):R.players;
 // Sürüş yardımcıları: çevrim içi yarışta her oyuncunun kendi ayarı geçerlidir
@@ -3701,7 +3705,8 @@ class NetMultiPeer extends NetEm{
     if(!this.subs.length) setTimeout(()=>this.emit('error',{type:'server-error'}),0);
   }
   connect(dest,opt){ const mc=new NetMultiConn();
-    for(const q of this.subs){ if(q._dead) continue; const go=()=>{ if(mc.c||q._dead) return; try{ mc.add(q.connect(dest,opt)); }catch(e){} }; if(q._ok) go(); else q.on('open',go); }
+    for(const q of this.subs){ if(q._dead) continue; const go=()=>{ if(mc.c||q._dead) return; try{ const c0=q.connect(dest,opt); c0._sub=q; mc.add(c0); }catch(e){} }; if(q._ok) go(); else q.on('open',go); }
+    mc.on('open',()=>{ for(const z of this.subs) if(mc.c&&z!==mc.c._sub&&!z._dead){ z._dead=true; try{ z.destroy(); }catch(e){} } });      // kullanılmayan yol kapatılır
     return mc; }
   reconnect(){}
   destroy(){ for(const q of this.subs){ try{ q.destroy(); }catch(e){} } }
@@ -3726,7 +3731,7 @@ function netMyName(){ const n=cleanName($('onName').value); if(n!==save.name){ s
 const netMyAs=()=>({tc:!!save.tc,abs:!!save.abs,bAssist:!!save.bAssist});
 function netCode(){ let c=''; for(let k=0;k<NET_CFG.codeLen;k++) c+=NET_CFG.alphabet[Math.random()*NET_CFG.alphabet.length|0]; return c; }
 const NET_ERR={ lib:'Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.', none:'Oda bulunamadı. Kodu kontrol et; oda sahibinin odası açık olmalı.',
-  time:'Odaya bağlanılamadı. Kodu ve odanın açık olduğunu kontrol et; yine olmazsa ağın doğrudan bağlantıya izin vermiyor olabilir.', full:'Oda dolu (en çok 4 oyuncu).', race:'Bu odada yarış sürüyor; bitince tekrar dene.',
+  time:'Odaya bağlanılamadı. Kodu ve odanın açık olduğunu kontrol et; yine olmazsa ağın doğrudan bağlantıya izin vermiyor olabilir.', full:'Oda dolu.', race:'Bu odada yarış sürüyor; bitince tekrar dene.',
   ver:'Oyun sürümleri farklı: iki taraf da sayfayı yenilesin.', bye:'Oda sahibi odayı kapattı.', lost:'Oda sahibiyle bağlantı koptu.', srv:'Eşleştirme sunucusuna ulaşılamadı. Biraz sonra tekrar dene.', code:'Oda kodu 5 karakter olmalı.' };
 
 /* ---- eşleştirme sunucusuna ön bağlantı ----
@@ -3805,7 +3810,8 @@ function netDrop(conn){
 function netLobbyCast(){
   if(NET.role!=='host') return;
   const set={track:save.track,laps:save.laps,diff:save.diff,weather:save.weather},names=NET.players.map(q=>q.name);
-  for(let k=1;k<NET.players.length;k++) netTo(k,{t:'lobby',me:k,players:names,set});
+  const cd=NET.cdEnd?Math.max(0,Math.ceil((NET.cdEnd-Date.now())/1000)):-1;
+  for(let k=1;k<NET.players.length;k++) netTo(k,{t:'lobby',me:k,players:names,set,cd});
   netLobbyRender();
 }
 function netStart(){
@@ -3828,7 +3834,7 @@ function netHostStep(){
     if(R.state==='podium'||R.state==='results'){ netSlow(true); netCast({t:'end',st:R.state}); return; }
     if(R.state==='ending'){ netSlow(false); netCast({t:'end',st:'ending'}); } }
   if(!inRace()) return;
-  if(NET.tick%NET_CFG.snapEvery===0) netSnap();
+  if(NET.tick%(NET.players.length>8?NET_CFG.snapEveryBig:NET_CFG.snapEvery)===0) netSnap();      // kalabalık odada saniyede 20 görüntü: oda sahibinin yükleme yükü azalır
   if(NET.tick%NET_CFG.slowEvery===0) netSlow(false);
 }
 function netSnap(){
@@ -3897,7 +3903,7 @@ function netGuestMsg(m){
     if(!Array.isArray(m.players)||!netCfgOk(m.set)) return;
     clearTimeout(NET.joinT); NET.ready=true; if(NET.phase==='join') NET.phase='lobby';
     NET.names=m.players.slice(0,NET_CFG.max).map((n,i)=>cleanName(n)||('OYUNCU '+(i+1))); NET.me=clamp(m.me|0,1,Math.max(1,NET.names.length-1));
-    NET.set={track:m.set.track,laps:m.set.laps,diff:m.set.diff,weather:m.set.weather};
+    NET.set={track:m.set.track,laps:m.set.laps,diff:m.set.diff,weather:m.set.weather}; NET.cdEnd=(typeof m.cd==='number'&&m.cd>=0)?Date.now()+clamp(m.cd,0,120)*1000:0;
     netStatus(''); netLobbyRender();
   }
   else if(m.t==='start'){
@@ -3982,7 +3988,7 @@ function netGuestFrame(dt){
 function netLeave(){
   const role=NET.role,peer=NET.peer;
   NET.role=''; NET.phase=''; NET.ready=false; NET.peer=null; NET.menu=false; clearTimeout(NET.joinT); clearTimeout(NET.hostT);
-  if(role==='host'&&NET.pub){ NET.role='host'; roomPublish(true); NET.role=''; } NET.pub=false;
+  if(role==='host'&&NET.pub){ NET.role='host'; roomPublish(true); NET.role=''; } NET.pub=false; NET.auto=false; NET.cdEnd=0; NET.cdShown=-1;
   if(role==='host') for(const q of NET.players) netSendTo(q.conn,{t:'bye'}); else netSendTo(NET.host,{t:'bye'});
   NET.players=[]; NET.host=null; NET.names=[]; NET.buf=[];
   if(NET.bg){ clearInterval(NET.bg); NET.bg=0; }
@@ -4012,6 +4018,8 @@ function netLobbyRender(){
   show('bNetStart',host); show('bNetSetup',host); show('bPub',host);
   $('bPub').textContent=NET.pub?'Herkese Açık ✓':'Herkese Aç'; $('bPub').classList.toggle('big',!!NET.pub);
   if(host&&NET.pub) $('onSet').textContent=setupLine(save)+' · oda herkese açık: listede görünüyor, isteyen katılabilir';
+  const sec=NET.cdEnd?Math.max(0,Math.ceil((NET.cdEnd-Date.now())/1000)):-1;
+  if(sec>=0) netStatus('Yarış '+sec+' sn sonra başlıyor · '+names.length+'/'+NET_CFG.max+' oyuncu'); else if(host&&NET.auto) netStatus('Oyuncu bekleniyor · ikinci oyuncu gelince geri sayım başlar'); else if($('onStat').textContent.indexOf('Yarış ')===0) netStatus('');
 }
 /* ---- açık odalar ve hızlı eşleşme ----
    Oda sahibi odasını herkese açarsa, oda bilgisi rekor tablosuyla aynı açık aktarıcılara yazılır (25 saniyede bir yenilenir).
@@ -4033,15 +4041,27 @@ function roomsFetch(then){
 }
 function roomsRender(){
   const el=$('onRooms'); if(!el) return;
-  el.innerHTML='<b>Açık odalar</b>'+(ROOMS.list.length?ROOMS.list.map(r=>'<div><span>'+r.n+' · '+TRACKS[r.tr].name+' · '+r.laps+' tur · '+r.p+'/'+NET_CFG.max+' oyuncu</span><button class="btn sm" data-c="'+r.code+'">Katıl</button></div>').join(''):'<small>'+(boardOnline()?'Şu an açık oda yok · Hızlı Eşleş senin için herkese açık bir oda kurar':'Oda listesine ulaşılamadı')+'</small>');
+  el.innerHTML='<b>Açık odalar</b>'+(ROOMS.list.length?ROOMS.list.map(r=>'<div><span>'+r.n+' · '+TRACKS[r.tr].name+' · '+r.laps+' tur · '+r.p+'/'+NET_CFG.max+' oyuncu</span><button class="btn sm" data-c="'+r.code+'">Katıl</button></div>').join(''):'<small>'+(boardOnline()?'Şu an bekleyen yok · Yarış Bul seni sıraya alır':'Oda listesine ulaşılamadı')+'</small>');
   for(const b of el.querySelectorAll('button')) b.addEventListener('click',()=>{ $('onCode').value=b.dataset.c; netJoin(); });
 }
 function roomQuick(){            // uygun oda varsa katıl, yoksa herkese açık oda kur
   if(NET.role||ROOMS.quick) return; ROOMS.quick=true; netStatus('Eşleşme aranıyor…');
   roomsFetch(()=>{ ROOMS.quick=false; if(NET.role) return; const r=ROOMS.list[0];
-    if(r){ $('onCode').value=r.code; netJoin(); } else { NET.pub=true; netHost(); } });
+    if(r){ $('onCode').value=r.code; netJoin(); } else { NET.pub=true; NET.auto=true; netHost(); } });
+}
+// Eşleşme odası (oda sahibi): ikinci oyuncu gelince geri sayım başlar, dolunca ya da süre bitince yarış başlar
+function netLobbyTick(){
+  if(NET.role==='host'&&NET.auto&&NET.ready&&NET.phase==='lobby'){
+    const n=NET.players.length,now=Date.now();
+    if(n<2){ if(NET.cdEnd){ NET.cdEnd=0; netLobbyCast(); } }
+    else { if(!NET.cdEnd){ NET.cdEnd=now+NET_CFG.autoWait*1000; NET.cdN=n; }
+      if(n!==NET.cdN){ NET.cdN=n; NET.cdEnd=Math.max(NET.cdEnd,now+NET_CFG.autoJoinPad*1000); }
+      if(n>=NET_CFG.max||now>=NET.cdEnd){ NET.cdEnd=0; NET.cdShown=-1; netStart(); return; } }
+  }
+  if(NET.role&&NET.phase==='lobby'){ const sec=NET.cdEnd?Math.max(0,Math.ceil((NET.cdEnd-Date.now())/1000)):-1; if(sec!==NET.cdShown){ NET.cdShown=sec; if(NET.role==='host') netLobbyCast(); else netLobbyRender(); } }
 }
 function roomTick(){
+  netLobbyTick();
   if(typeof document==='undefined') return; const now=Date.now();      // oda ilanı sekme arkadayken de yenilenir; liste yalnız ekran açıkken çekilir
   if(NET.role==='host'&&NET.pub&&NET.ready&&NET.phase==='lobby'&&(now-ROOMS.lastPub>25000||ROOMS.lastN!==NET.players.length)) roomPublish(false);
   if(!document.hidden&&!NET.role&&!$('online').classList.contains('hidden')&&now-ROOMS.lastGet>8000) roomsFetch();
@@ -4131,6 +4151,7 @@ function frame(now){
     const key=!dn?'':(R.ff?'ff'+Math.max(0,R.order[0]?R.order[0].lap+1:0):(p0.garage?'g':'q'));
     if(key!==dnfShown){ dnfShown=key; show('dnf',!!key); if(key){ show('dnfBtns',!R.ff);
       $('dnfWhy').textContent=R.ff?'Yarış tamamlanıyor… · tur '+clamp(R.order[0].lap+1,1,R.laps)+'/'+R.laps:'Neden: '+p0.outWhy+' · tur '+clamp(p0.lap+1,1,R.laps)+'/'+R.laps+(p0.garage?' · aracın garajda':' · kurtarma aracı aracını garaja götürüyor'); } } }
+  netLobbyTick();
   padMeta();
   updateAudio();
 }
