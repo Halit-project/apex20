@@ -283,7 +283,7 @@ body.touch #lights{top:19%}
   <button class="btn" id="bOnline">Çevrim İçi · Arkadaşınla Yarış</button>
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
-  <div id="ver">Sürüm 24</div>
+  <div id="ver">Sürüm 25</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -524,7 +524,9 @@ const AI_CFG = {
           defend:0.6, defendHuman:0.35,   // savunma hamlesinin şiddeti (eski 0.9); oyuncuya karşı daha da yumuşak
           follow:9, followK:7.4, // öndeki araca hız eşitleme mesafesi (m) (eski 7 ve 6.2)
           squeeze:2.75,          // yan yanayken bırakılan en az aralık (m) (eski 2.45)
-          moveRate:[2.6,2.0] },  // şerit değiştirme hızı = a + b·atak (m/s) (eski 3.5 + 3·atak)
+          moveRate:[2.6,2.0],
+          // Oyuncu yaklaşınca (önde ya da arkada bu mesafenin içinde) rakip mücadeleye girer: daha sıkı savunur, daha istekli atak yapar, biraz daha bastırır
+          duel:{ range:30, defend:0.85, adv:1.2, cornerAttack:0.6, pace:1.008 } },  // şerit değiştirme hızı = a + b·atak (m/s) (eski 3.5 + 3·atak)
   baseMargin: 0.90,              // yapay zekânın tutunma limitinden bıraktığı pay
   difficulty: {
     kolay:  { pace:0.955, top:0.975, mistake:1.6 },
@@ -1418,7 +1420,9 @@ function aiControl(c,dt){
   if(R.neut&&!c.isSC){ vt=Math.min(vt,neutCap()); if(A.pass&&!A.pass.car.out&&A.pass.car.v>6) A.pass=null; }      // nötralizasyon: hız sınırı, geçiş yok (duran engelin çevresinden dolaşmak serbest)
   const vtFree=vt;
   // trafik
-  let minLat=-edge,maxLat=edge,blocker=null,bds=1e9,chaser=null;
+  let minLat=-edge,maxLat=edge,blocker=null,bds=1e9,chaser=null,duel=0;
+  if(!c.isSC&&!R.neut) for(const q of R.players){ if(q.out||q.finished||q.inLane) continue; const d=Math.abs(sDiff(q.s,c.s)); if(d<CALM.duel.range) duel=Math.max(duel,1-d/CALM.duel.range); }
+  if(duel>0&&!cool) vt*=lerp(1,CALM.duel.pace,duel);
   const range=12+v*0.9;
   for(const b of R.tr){
     if(b===c||b.gone||b.inLane||c.inLane||b.inEntry||c.inEntry||b.formStop) continue; const ds=sDiff(b.s,c.s),dl=b.lat-c.lat,adl=Math.abs(dl);
@@ -1438,7 +1442,7 @@ function aiControl(c,dt){
   }
   c.ersReq=straight&&v>30&&c.ers>0.2&&(!!R.quali||!!blocker||!!chaser)&&!R.neut&&!c.isSC;
   const formHold=R.form&&(blocker&&(blocker.formStop||blocker.v>=6||(sDiff(blocker.s,0)<0&&sDiff(blocker.s,0)>-330)));      // ısınma turunda yalnızca pistte duran aracın yanından geçilir
-  if(!A.pass&&blocker&&!cool&&!formHold&&(!R.neut||blocker.out||blocker.v<6)&&!c.isSC&&c.pitPhase===0&&A.passCool<=0&&vtFree>blocker.v+(blocker.human>=0?CALM.humanAdv:0.8)&&bds<CALM.passGap+Math.max(0,v-blocker.v)&&(straight||A.attack>CALM.cornerAttack)){
+  if(!A.pass&&blocker&&!cool&&!formHold&&(!R.neut||blocker.out||blocker.v<6)&&!c.isSC&&c.pitPhase===0&&A.passCool<=0&&vtFree>blocker.v+(blocker.human>=0?lerp(CALM.humanAdv,CALM.duel.adv,duel):0.8)&&bds<CALM.passGap+Math.max(0,v-blocker.v)&&(straight||A.attack>lerp(CALM.cornerAttack,CALM.duel.cornerAttack,duel))){
     const roomR=edge-(blocker.lat+CALM.passSide),roomL=(blocker.lat-CALM.passSide)+edge; let side=0;
     if(roomR>=0&&roomL>=0) side=(cs!==0&&Math.random()<A.attack)?cs:(roomR>roomL?1:-1);
     else if(roomR>=0) side=1; else if(roomL>=0) side=-1;
@@ -1453,7 +1457,7 @@ function aiControl(c,dt){
   } else if(chaser&&straight&&!cool&&!R.neut&&!c.isSC){
     // savunma: yaklaşan araca yol verme — bir tarafı seç (viraj içi ya da rakibin tarafı), kapat ve o hamlede kal
     if(!A.defSide) A.defSide=cs!==0?cs:(chaser.lat>=c.lat?1:-1);
-    offT=(A.defSide*(T.W-2.4)-T.lineLat[i])*A.defense*(chaser.human>=0?CALM.defendHuman:CALM.defend);
+    offT=(A.defSide*(T.W-2.4)-T.lineLat[i])*A.defense*(chaser.human>=0?lerp(CALM.defendHuman,CALM.duel.defend,duel):CALM.defend);
   }
   if(!chaser) A.defSide=0;
   if(A.wideT>0) offT-=A.wideSign*3.8;
@@ -1740,7 +1744,7 @@ let rainMesh=null,rainPts=[],rainOn=false,overcast=null,roadMat=null,wxBase=null
 const rainOff={x:0,z:0};
 // efekt havuzları: duman/toz/sprey (n), kıvılcım (sn), fren izi dörtgenleri (skN)
 const FX={n:400,i:0,p:null,mesh:null,colDirty:false,sn:90,si:0,sp:null,smesh:null,skN:420,skI:0,skPos:null,skMesh:null,skDirty:false};
-let renderer,scene,sun,hemi,sky,sunDisc,carMesh={},treeMesh=[],boxMesh,crowdMesh=[],lightBulbs=[],beacons=[],podFigs=[],confetti=null,confPts=[],wheelMesh=null,brakeMesh=null,scMesh=null,scBar=null,lineMesh=null,towMesh=[],finFlag=null;
+let renderer,scene,sun,hemi,sky,sunDisc,carMesh={},treeMesh=[],boxMesh,crowdMesh=[],lightBulbs=[],beacons=[],podFigs=[],confetti=null,confPts=[],wheelMesh=null,brakeMesh=null,blobMesh=null,cloudGrp=null,sunGlow=null,scMesh=null,scBar=null,lineMesh=null,towMesh=[],finFlag=null;
 const sunDir={x:-0.72,y:0.30,z:-0.62};
 
 function noiseTex(base,amp,rx,ry){
@@ -1828,6 +1832,15 @@ function buildScene(){
   sunDisc=new THREE.Mesh(new THREE.CircleGeometry(150,32),new THREE.MeshBasicMaterial({color:th.disc,fog:false,depthWrite:false})); sunDisc.renderOrder=-9; scene.add(sunDisc);
   // kapalı hava katmanı: yağmurda gökyüzünü griye çeker
   overcast=new THREE.Mesh(new THREE.SphereGeometry(3200,16,10),new THREE.MeshBasicMaterial({color:0x8a9099,side:THREE.BackSide,fog:false,depthWrite:false,transparent:true,opacity:0})); overcast.renderOrder=-8; overcast.frustumCulled=false; overcast.visible=false; scene.add(overcast);
+  // bulutlar ve güneş parıltısı (kamerayla birlikte taşınır)
+  { const cv=document.createElement('canvas'); cv.width=256; cv.height=128; const g2=cv.getContext('2d');
+    for(let k=0;k<26;k++){ const x=40+Math.random()*176,y=58+Math.random()*30-Math.abs(x-128)*0.12,r=18+Math.random()*26,gr=g2.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,'rgba(255,255,255,0.5)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g2.fillStyle=gr; g2.fillRect(x-r,y-r,2*r,2*r); }
+    const ct=new THREE.CanvasTexture(cv),tint=new THREE.Color(0xffffff).lerp(new THREE.Color(th.glow),0.45); cloudGrp=new THREE.Group();
+    for(let k=0;k<16;k++){ const az=Math.random()*6.283,el=0.07+Math.random()*0.3,R0=2700,sp=new THREE.Sprite(new THREE.SpriteMaterial({map:ct,color:tint,transparent:true,opacity:0.5+Math.random()*0.35,fog:false,depthWrite:false}));
+      const w0=650+Math.random()*900; sp.scale.set(w0,w0*0.42,1); sp.position.set(Math.cos(az)*Math.cos(el)*R0,Math.sin(el)*R0,Math.sin(az)*Math.cos(el)*R0); sp.renderOrder=-8; cloudGrp.add(sp); }
+    scene.add(cloudGrp);
+    const gv=document.createElement('canvas'); gv.width=gv.height=128; const g3=gv.getContext('2d'),gg=g3.createRadialGradient(64,64,0,64,64,64); gg.addColorStop(0,'rgba(255,255,255,0.85)'); gg.addColorStop(0.25,'rgba(255,255,255,0.3)'); gg.addColorStop(1,'rgba(255,255,255,0)'); g3.fillStyle=gg; g3.fillRect(0,0,128,128);
+    sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gv),color:th.glow,transparent:true,opacity:0.75,fog:false,depthWrite:false,blending:THREE.AdditiveBlending})); sunGlow.scale.set(1500,1500,1); sunGlow.renderOrder=-9; scene.add(sunGlow); }
   // zemin
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:noiseTex(th.ground,0.16,420,420),roughness:1}));
   ground.position.y=T.el?-0.22:-0.12; ground.receiveShadow=true; scene.add(ground);
@@ -1843,6 +1856,9 @@ function buildScene(){
   // asfalt
   const road=new THREE.Mesh(flatRibbon(()=>-W,()=>W,0,null,null,6),new THREE.MeshStandardMaterial({map:noiseTex('#3a3a41',0.10,1,1),roughness:0.92}));
   road.receiveShadow=true; scene.add(road); roadMat=road.material;
+  try{ if(roadMat.map) roadMat.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy()); }catch(e){}
+  { const rb=new THREE.Mesh(flatRibbon(i=>T.lineLat[i]-1.5,i=>T.lineLat[i]+1.5,0.012,()=>true,null,6),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.14,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+    rb.renderOrder=1; scene.add(rb); }      // ideal çizgide biriken lastik: koyu şerit
   const pitLane=new THREE.Mesh(flatRibbon(()=>W,i=>T.offR[i]+T.pit[i]*0.9,-0.02,i=>T.pit[i]>0.02&&T.pit[(i+1)%T.N]>0.02,null,6),new THREE.MeshStandardMaterial({color:0x4a4a52,roughness:0.95}));
   pitLane.receiveShadow=true; scene.add(pitLane);
   const overlay=o=>Object.assign(new THREE.MeshStandardMaterial(Object.assign({roughness:0.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2},o)));
@@ -2167,21 +2183,29 @@ function buildScene(){
     for(let i=0;i<260;i++){ confPts.push({i,x:(Math.random()-0.5)*15,z:(Math.random()-0.5)*6-0.5,y:P.y+Math.random()*8,v:1.2+Math.random()*1.6,a:Math.random()*6,w:2+Math.random()*4}); confetti.setColorAt(i,cc.set(cols[i%cols.length])); }
     confetti.frustumCulled=false; confetti.visible=false; scene.add(confetti); }
   // ---- araçlar: parça başına bir InstancedMesh (20 araç = 5 çizim çağrısı)
+  // Sivrilen kutu: arka kesit (h0×w0) → ön kesit (h1×w1); floor: alt yüzey düz kalır, üst yüzey eğimli olur
+  const gTaper=(len,h0,w0,h1,w1,x,y,z,floor)=>{ const g=new THREE.BoxGeometry(len,1,1),q=g.attributes.position,hm=Math.max(h0,h1);
+    for(let i=0;i<q.count;i++){ const t=q.getX(i)/len+0.5,h=lerp(h0,h1,t); q.setY(i,floor?(q.getY(i)+0.5)*h-hm/2:q.getY(i)*h); q.setZ(i,q.getZ(i)*lerp(w0,w1,t)); }
+    g.computeVertexNormals(); return g.translate(x,y,z); };
   const nose=new THREE.CylinderGeometry(0.13,0.36,2.3,8).rotateZ(-Math.PI/2).scale(1,0.72,1).translate(1.55,0.42,0);
-  const bodyG=mergeGeos([nose,gBox(2.5,0.5,0.86,-0.25,0.46,0),gBox(1.7,0.42,0.52,-0.35,0.4,0.66),gBox(1.7,0.42,0.52,-0.35,0.4,-0.66),gBox(1.5,0.42,0.44,-1.25,0.82,0),gBox(0.5,0.34,0.4,-0.35,0.98,0)]);
-  const accG=mergeGeos([gBox(0.55,0.06,1.9,2.58,0.14,0),gBox(0.4,0.05,1.7,2.4,0.24,0),gBox(0.6,0.26,0.05,2.56,0.24,0.94),gBox(0.6,0.26,0.05,2.56,0.24,-0.94),
-    gBox(0.5,0.07,1.5,-2.42,0.9,0),gBox(0.7,0.62,0.05,-2.45,0.82,0.77),gBox(0.7,0.62,0.05,-2.45,0.82,-0.77),gBox(1.25,0.36,0.05,-1.5,1.12,0),gBox(1.5,0.04,0.3,-0.35,0.63,0.66),gBox(1.5,0.04,0.3,-0.35,0.63,-0.66)]);
+  const podG=sg=>gTaper(2.0,0.26,0.30,0.48,0.58,-0.45,0.42,sg*0.68,true),coverG=k=>gTaper(2.1*k,0.22*k,0.16*k,0.66*k,0.52*k,-1.35,0.8,0,true);
+  const bodyG=mergeGeos([nose,gTaper(2.4,0.58,0.9,0.44,0.6,-0.1,0.47,0,true),podG(1),podG(-1),coverG(1),gTaper(0.62,0.26,0.3,0.36,0.42,-0.3,1.0,0,true)]);      // burun, gövde, yan kasalar, motor kapağı, hava girişi
+  const accG=mergeGeos([gBox(0.55,0.06,1.9,2.58,0.14,0),gBox(0.4,0.05,1.74,2.42,0.23,0),gBox(0.26,0.05,1.56,2.28,0.31,0),gBox(0.66,0.3,0.05,2.52,0.26,0.94),gBox(0.66,0.3,0.05,2.52,0.26,-0.94),      // ön kanat: üç eleman + uç plakaları
+    gBox(0.5,0.07,1.5,-2.42,0.9,0),gBox(0.3,0.04,1.1,-2.4,0.52,0),gBox(0.8,0.74,0.05,-2.45,0.8,0.77),gBox(0.8,0.74,0.05,-2.45,0.8,-0.77),      // arka kanat, kiriş kanadı, uç plakaları
+    gBox(1.25,0.5,0.05,-1.5,1.05,0),gBox(1.5,0.04,0.3,-0.35,0.67,0.66),gBox(1.5,0.04,0.3,-0.35,0.67,-0.66),      // köpek balığı yüzgeci, yan kasa üstü
+    gBox(0.14,0.1,0.24,0.36,0.84,0.56),gBox(0.14,0.1,0.24,0.36,0.84,-0.56),gBox(0.5,0.28,0.04,0.78,0.36,0.56),gBox(0.5,0.28,0.04,0.78,0.36,-0.56)]);      // aynalar, yan paneller
   const halo=new THREE.TorusGeometry(0.34,0.035,6,14,Math.PI).rotateX(-Math.PI/2).rotateY(-Math.PI/2).translate(0.05,0.86,0);
-  const blkG=mergeGeos([gBox(3.9,0.06,1.46,-0.2,0.1,0),
-    gBox(0.07,0.05,0.62,1.72,0.4,0.4),gBox(0.07,0.05,0.62,1.72,0.4,-0.4),gBox(0.07,0.05,0.5,-1.72,0.42,0.4),gBox(0.07,0.05,0.5,-1.72,0.42,-0.4),gBox(0.12,0.5,0.1,-2.3,0.65,0),halo,gBox(0.05,0.2,0.05,0.38,0.76,0)]);
+  const blkG=mergeGeos([gBox(3.9,0.06,1.46,-0.2,0.1,0),gBox(2.2,0.05,1.68,-0.45,0.11,0),gBox(0.5,0.2,1.2,-2.28,0.24,0),      // taban, geniş orta taban, difüzör
+    gBox(0.07,0.05,0.62,1.72,0.4,0.4),gBox(0.07,0.05,0.62,1.72,0.4,-0.4),gBox(0.07,0.05,0.5,-1.72,0.42,0.4),gBox(0.07,0.05,0.5,-1.72,0.42,-0.4),gBox(0.12,0.5,0.1,-2.3,0.65,0),halo,gBox(0.05,0.2,0.05,0.38,0.76,0),
+    gBox(0.05,0.3,0.42,0.565,0.44,0.68),gBox(0.05,0.3,0.42,0.565,0.44,-0.68),gBox(0.1,0.07,0.27,0.02,0.82,0),gBox(0.3,0.05,0.4,0.42,0.86,0.36).rotateY(0),gBox(0.3,0.05,0.4,0.42,0.86,-0.36)]);      // soğutma girişleri, vizör, ayna kolları
   const helG=new THREE.SphereGeometry(0.17,10,8).translate(-0.12,0.8,0);
   const flapG=gBox(0.34,0.045,1.46,0,0,0);
   const paint=new THREE.MeshStandardMaterial({metalness:0.35,roughness:0.38}),dark=new THREE.MeshStandardMaterial({color:0x15151a,roughness:0.75});
   const mk=(g,m)=>{ const im=new THREE.InstancedMesh(g,m,20); im.castShadow=true; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); return im; };
   // boya şemaları: 0 motor kapağı, 1 burun ucu, 2 yan kasalar ikinci renkte (takım sırasına göre)
-  patMesh=[ mk(gBox(1.52,0.43,0.46,-1.25,0.822,0),paint),
+  patMesh=[ mk(coverG(1.015),paint),
             mk(new THREE.CylinderGeometry(0.14,0.245,1.0,8).rotateZ(-Math.PI/2).scale(1,0.72,1).translate(2.2,0.42,0),paint),
-            mk(mergeGeos([gBox(1.72,0.43,0.54,-0.35,0.402,0.66),gBox(1.72,0.43,0.54,-0.35,0.402,-0.66)]),paint) ];
+            mk(mergeGeos([gTaper(2.02,0.27,0.32,0.49,0.6,-0.45,0.422,0.68,true),gTaper(2.02,0.27,0.32,0.49,0.6,-0.45,0.422,-0.68,true)]),paint) ];
   carMesh={ body:mk(bodyG,paint), acc:mk(accG,paint), blk:mk(blkG,dark), hel:mk(helG,new THREE.MeshStandardMaterial({metalness:0.2,roughness:0.3})), flap:mk(flapG,paint) };
   // dönen ve direksiyonla çevrilen tekerlekler (80 örnek), fren ışıkları
   { const tyG=new THREE.CylinderGeometry(0.36,0.36,0.38,16).rotateX(Math.PI/2);
@@ -2190,6 +2214,10 @@ function buildScene(){
     wheelMesh={tyre:mkw(tyG,dark),rim:mkw(rmG,new THREE.MeshStandardMaterial({roughness:0.6}))};
     brakeMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(0.08,0.13,0.34).translate(-2.78,0.44,0),new THREE.MeshBasicMaterial(),20); brakeMesh.frustumCulled=false; scene.add(brakeMesh);
     const bc=new THREE.Color(0x3a0808); for(let i=0;i<20;i++) brakeMesh.setColorAt(i,bc);
+    // araç altı yumuşak gölge: gölge haritası kapalıyken de aracı zemine oturtur
+    { const cv=document.createElement('canvas'); cv.width=128; cv.height=64; const g2=cv.getContext('2d'),gr=g2.createRadialGradient(64,32,4,64,32,62); gr.addColorStop(0,'rgba(0,0,0,0.62)'); gr.addColorStop(0.55,'rgba(0,0,0,0.34)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+      g2.save(); g2.scale(1,0.5); g2.fillStyle=gr; g2.fillRect(0,0,128,128); g2.restore();
+      blobMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(6.6,3.3).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),20); blobMesh.frustumCulled=false; blobMesh.renderOrder=2; scene.add(blobMesh); }
     // güvenlik aracı
     scMesh=new THREE.Group();
     const sb=(g,m)=>{ const q=new THREE.Mesh(g,m); q.castShadow=true; scMesh.add(q); return q; },wm=new THREE.MeshStandardMaterial({color:0xe9ecef,metalness:0.4,roughness:0.35});
@@ -2339,7 +2367,7 @@ function applyWxLook(dt){
   sun.intensity=wxBase.sunI*(1-0.75*d); hemi.intensity=wxBase.hemiI*(1-0.28*d);
   scene.fog.near=lerp(wxBase.fogNear,60,0.9*d); scene.fog.far=lerp(wxBase.fogFar,850,0.88*d);
   scene.fog.color.copy(wxBase.fog).lerp(_grey,0.8*d); scene.background.copy(scene.fog.color);
-  overcast.material.color.copy(scene.fog.color); overcast.material.opacity=Math.min(0.94,1.25*d); overcast.visible=d>0.01; sunDisc.visible=d<0.3;
+  overcast.material.color.copy(scene.fog.color); overcast.material.opacity=Math.min(0.94,1.25*d); overcast.visible=d>0.01; sunDisc.visible=d<0.3; if(sunGlow) sunGlow.visible=d<0.3; if(cloudGrp) cloudGrp.visible=d<0.6;
   renderer.toneMappingExposure=wxBase.exp*(1-0.1*d);
   const q=1-0.4*w; roadMat.color.setRGB(q,q,Math.min(1,q*1.04)); roadMat.roughness=0.92-0.62*w; roadMat.metalness=0.3*w;
 }
@@ -2404,6 +2432,7 @@ function syncCars(){
     } else _m.makeRotationY(-c.h);
     const tw=towT(c),lf=tw<0?0:clamp((tw-(RACE.tow.load-1.6))/1.4,0,1)*0.92;
     c.gy=gy; _m.setPosition(c.x,((c.gone&&!c.garage)||c.hide)?-400:gy+lf+(c.pitT>0||c.garage?0.13:0),c.z);      // serviste kriko; yarış dışı araç sahneden kalkar
+    if(blobMesh){ _m2.makeRotationY(-c.h); _m2.setPosition(c.x,((c.gone&&!c.garage)||c.hide)?-400:gy+0.03,c.z); blobMesh.setMatrixAt(i,_m2); }
     carMesh.body.setMatrixAt(i,_m); carMesh.acc.setMatrixAt(i,_m); carMesh.blk.setMatrixAt(i,_m); carMesh.hel.setMatrixAt(i,_m); brakeMesh.setMatrixAt(i,_m);
     for(let k=0;k<3;k++) patMesh[k].setMatrixAt(i,(c.ti%3===k)?_m:_zero);
     _m2.makeRotationZ(0.62*(1-c.flap)); _m2.setPosition(-2.52,1.12,0); _m2.premultiply(_m); carMesh.flap.setMatrixAt(i,_m2);
@@ -2421,6 +2450,7 @@ function syncCars(){
   });
   for(const k in carMesh) carMesh[k].instanceMatrix.needsUpdate=true;
   for(const pm of patMesh) pm.instanceMatrix.needsUpdate=true;
+  if(blobMesh) blobMesh.instanceMatrix.needsUpdate=true;
   wheelMesh.tyre.instanceMatrix.needsUpdate=true; wheelMesh.rim.instanceMatrix.needsUpdate=true; brakeMesh.instanceMatrix.needsUpdate=true;
   if(blDirty&&brakeMesh.instanceColor) brakeMesh.instanceColor.needsUpdate=true;
   if(numMesh) numMesh.geometry.attributes.position.needsUpdate=true;
@@ -2621,6 +2651,8 @@ function renderView(cam,fx,fz,x,y,w,h,tun){
   if(overcast) overcast.position.copy(cam.position);
   fxCam.copy(cam.position);
   if(rainMesh){ rainMesh.visible=rainOn&&!tun; rainMesh.position.set(cam.position.x,cam.position.y-7,cam.position.z); }
+  if(cloudGrp) cloudGrp.position.set(cam.position.x,0,cam.position.z);
+  if(sunGlow) sunGlow.position.set(cam.position.x+sunDir.x*3050,cam.position.y+sunDir.y*3050,cam.position.z+sunDir.z*3050);
   sky.position.copy(cam.position); sunDisc.position.set(cam.position.x+sunDir.x*3100,cam.position.y+sunDir.y*3100,cam.position.z+sunDir.z*3100); sunDisc.lookAt(cam.position);
   sun.position.set(fx+sunDir.x*260,sunDir.y*260,fz+sunDir.z*260); sun.target.position.set(fx,0,fz); sun.target.updateMatrixWorld();
   renderer.setViewport(x,y,w,h); renderer.setScissor(x,y,w,h); renderer.render(scene,cam);
