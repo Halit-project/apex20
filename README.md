@@ -4,7 +4,7 @@
 
 ![Apex 20](kapak.jpg)
 
-Tarayıcıda çalışan 3B açık tekerlekli yarış oyunu. Yirmi araç, beş pist, pit stop, yağmur, sezon modu, bölünmüş ekran ve oda koduyla çevrim içi yarış (en çok 4 oyuncu). Türkçe ve İngilizce.
+Tarayıcıda çalışan 3B açık tekerlekli yarış oyunu. Yirmi araç, beş pist, pit stop, yağmur, sezon modu, bölünmüş ekran ve oda koduyla çevrim içi yarış (bir yarışta en çok 20 oyuncu). Türkçe ve İngilizce.
 
 ## Oynamak
 
@@ -16,6 +16,14 @@ Tarayıcıda çalışan 3B açık tekerlekli yarış oyunu. Yirmi araç, beş pi
 2. Bu klasördeki üç dosyayı deponun köküne yükle.
 3. Depoda **Settings → Pages** bölümünde kaynak olarak `main` dalını ve `/ (root)` klasörünü seç.
 4. Birkaç dakika sonra oyun `https://KULLANICI_ADIN.github.io/apex20/` adresinde açılır.
+
+## Yarış sunucusu
+
+`sunucu/` klasöründeki Node.js programı çevrim içi odaları ve yarışları yürütür: oyunun kendi kodunu ekransız çalıştırır, oyuncular tarayıcıdan WebSocket ile bağlanır. Sunucu varsa yarış bir oyuncunun tarayıcısına bağlı kalmaz; biri çıksa da yarış sürer. Sunucuya ulaşılamazsa oyun tarayıcılar arası doğrudan bağlantıya döner.
+
+- Çalıştırma: `npm install` ve ardından `npm start` (Node 20 ya da üstü). `PORT` ortam değişkeni dinlenecek portu, `MAX_ODA` aynı anda açık en çok oda sayısını belirler.
+- Uç noktalar: `GET /durum`, `POST /oda`, `GET /odalar`, WebSocket `/ws`.
+- Oyunun hangi sunucuyu kullanacağı `index.html` içindeki `NET_CFG.srv` değeridir. Denemek için adrese `?sunucu=https://SUNUCU_ADRESİ` eklenebilir.
 
 ## Kontroller
 

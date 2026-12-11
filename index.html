@@ -320,7 +320,7 @@ body.touch #lights{top:19%}
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
   <div id="board"></div>
-  <div id="ver">Sürüm 32</div>
+  <div id="ver">Sürüm 33</div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -360,7 +360,7 @@ body.touch #lights{top:19%}
     <div id="onRooms"></div>
     <button class="btn" id="bHost">Arkadaşlarınla Oda Kur</button>
     <div class="row"><input class="txt" type="text" id="onCode" maxlength="5" autocomplete="off" spellcheck="false" data-ph="ODA KODU"><button class="btn" id="bJoin">Odaya Katıl</button></div>
-    <p class="note">Oda kur ve kodu arkadaşlarına yolla ya da açık odalardan birine katıl. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.</p>
+    <p class="note" id="onNote">Oda kur ve kodu arkadaşlarına yolla ya da açık odalardan birine katıl. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı odayı kuranın bilgisayarı yürütür: oda sahibi sekmeyi açık ve önde tutmalı. Bağlantı tarayıcılar arasında doğrudan kurulur; bazı okul, iş yeri ve mobil ağları buna izin vermez.</p>
   </div>
   <div id="onLobby" class="hidden">
     <div class="codeBox"><span class="note">Oda kodu</span><b id="onCodeShow">·····</b><button class="btn sm" id="bCopy">Kodu Kopyala</button></div>
@@ -2589,7 +2589,7 @@ function setTxt(el,t){ if(el._t!==t){ el._t=t; el.textContent=t; } }
 // Telsiz: yarış mühendisinin iletileri ayrı bir kutuda, sırayla ve (ayar açıksa) sesli verilir. pri: 0 bilgi, 1 normal, 2 acil
 function radio(car,text,_dur,warn,pri){
   if(!car||car.human<0) return; pri=pri==null?1:pri;
-  if(NET.role==='host'&&R.mode==='net'&&car.human>0){ netTo(car.human,{t:'r',x:text,p:pri,w:warn?1:0}); return; }
+  if(NET.role==='host'&&R.mode==='net'&&car.human+NET.off>0){ netTo(car.human+NET.off,{t:'r',x:text,p:pri,w:warn?1:0}); return; }
   for(const v of views) if(v.car===car){ const H=v.hud,Q=H.rq||(H.rq=[]);
     if(pri<1&&Q.length>1) return;                       // sıra doluysa önemsiz bilgi atlanır
     if(pri>=2){ for(let i=Q.length-1;i>=0;i--) if(Q[i].p<1) Q.splice(i,1); Q.unshift({x:text,w:!!warn,p:pri,t:performance.now()}); if(H.rT>0.6) H.rT=0.6; } else if(Q.length<4) Q.push({x:text,w:!!warn,p:pri,t:performance.now()}); }
@@ -2611,7 +2611,7 @@ function radioSay(text){             // tarayıcının konuşma sentezi: uygun d
   }catch(e){}
 }
 function msgFor(car,text,dur,warn){
-  if(NET.role==='host'&&car&&car.human>0&&R.mode==='net') netTo(car.human,{t:'m',x:text,d:dur,w:warn?1:0});
+  if(NET.role==='host'&&car&&car.human+NET.off>0&&R.mode==='net') netTo(car.human+NET.off,{t:'m',x:text,d:dur,w:warn?1:0});
   for(const v of views) if(v.car===car){ v.hud.msg.textContent=text; v.hud.msg.className='msg show'+(warn?' warn':''); v.hud.msgT=dur; v.hud.msgSticky=false; }
 }
 function updateHud(v,dt){
@@ -2822,7 +2822,7 @@ function shiftPop(up,e){      // vites: kısa güç kesintisi + tık
 }
 let lastCrash=0;
 function playCrash(vol,who){
-  if(NET.role==='host'){ if(NET.ev.length<24) NET.ev.push(['c',Math.round(vol*100)/100,who|0]); if(who) return; }      // konuğun kazası kendi cihazında çalınır
+  if(NET.role==='host'){ if(NET.ev.length<24) NET.ev.push(['c',Math.round(vol*100)/100,who|0]); if(who||NET.ded) return; }      // konuğun kazası kendi cihazında çalınır
   if(!AU.ctx) return; const t=AU.ctx.currentTime; if(t-lastCrash<0.12) return; lastCrash=t;
   try{ const s=AU.ctx.createBufferSource(),f=AU.ctx.createBiquadFilter(),g=AU.ctx.createGain(); s.buffer=AU.noise; f.type='lowpass'; f.frequency.setValueAtTime(1800,t); f.frequency.exponentialRampToValueAtTime(180,t+0.3);
     g.gain.setValueAtTime(vol*0.9,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.38); s.connect(f); f.connect(g); g.connect(AU.master); s.start(t,Math.random()*0.5); s.stop(t+0.4);
@@ -3002,6 +3002,10 @@ const EN_PHRASES=[
   ["Çevrim İçi Yarış","Online Race"],
   ["Adın","Your name"],
   ["Adını yaz","Type your name"],
+  ["Odayı kuran","Room creator"],
+  ["Oda kur ve kodu arkadaşlarına yolla ya da açık odalardan birine katıl. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı oyun sunucusu yürütür: biri çıksa da yarış herkes için sürer.","Create a room and send the code to your friends, or join one of the open rooms. Up to 20 players join a race; the AI drives the remaining cars. The race runs on the game server, so it goes on for everyone even if someone leaves."],
+  [" · Odayı kuranın yarışı başlatması bekleniyor"," · Waiting for the room creator to start the race"],
+  ["Yarış sunucusu şu an oda kuramıyor (dolu ya da ulaşılamıyor). Biraz sonra tekrar dene.","The race server can't create a room right now (full or unreachable). Try again shortly."],
   ["Yarışa Başla","Start Race"],
   ["Sezon","Season"],
   ["Tüm pistlerde şampiyona","Championship across all tracks"],
@@ -3352,7 +3356,7 @@ function segInit(id,get,set){
 const DIFF_NAME={kolay:'Kolay',normal:'Normal',zor:'Zor'},WX_NAME={kuru:'Kuru',yagmur:'Yağmur',degisken:'Değişken'};
 // Seçili başlangıç ayarlarının tek satırlık özeti (ana menü düğmesi ve çevrim içi oda)
 function setupLine(o){ o=o||save; return TRACKS[o.track].name+' · '+o.laps+' tur · '+DIFF_NAME[o.diff]+' · Hava: '+WX_NAME[o.weather]; }
-function updateSetupSum(){ const el=$('setupSum'); if(el){ el.innerHTML=[TRACKS[save.track].name,save.laps+' tur',DIFF_NAME[save.diff],WX_NAME[save.weather]].map(t=>'<em>'+t+'</em>').join(''); $('bSetup').classList.toggle('fresh',!save.seenSetup); } if(NET.role==='host'&&NET.phase==='lobby') netLobbyCast(); }
+function updateSetupSum(){ const el=$('setupSum'); if(el){ el.innerHTML=[TRACKS[save.track].name,save.laps+' tur',DIFF_NAME[save.diff],WX_NAME[save.weather]].map(t=>'<em>'+t+'</em>').join(''); $('bSetup').classList.toggle('fresh',!save.seenSetup); } if(NET.role==='host'&&NET.phase==='lobby') netLobbyCast(); else if(NET.role==='guest'&&NET.lead&&NET.phase==='lobby') netSend({t:'set',set:{track:save.track,laps:save.laps,diff:save.diff,weather:save.weather}}); }
 let setupFrom='menu';
 function openSetup(from){ if(!save.seenSetup){ save.seenSetup=true; storeSave(); } setupFrom=from; show(from,false); show('setup',true); }
 function closeSetup(){ show('setup',false); show(setupFrom,true); updateSetupSum(); if(setupFrom==='online') netLobbyRender(); }
@@ -3638,6 +3642,7 @@ const NET_CFG={
   lib:'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',            // 1. yol: PeerJS
   lib2:'https://cdn.jsdelivr.net/npm/trystero@0.21.8/+esm',           // 2. yol: Trystero (Nostr aktarıcıları)
   appId:'apex20-yaris',
+  srv:'',                    // yarış sunucusu (https adresi); boşsa ya da ulaşılamazsa tarayıcılar arası doğrudan bağlantı kullanılır
   prefix:'apex20-oda-', proto:2,
   max:20, seats:[9,10,8,11,7,12,6,13,5,14,4,15,3,16,17,18,19,2,1,0],   // en çok oyuncu ve oturdukları pilot koltukları (GRID_ORDER indeksi): ortadan dışa; en güçlü üç koltuk en son dolar
   autoWait:30, autoJoinPad:8,  // eşleşme odası: ikinci oyuncu gelince geri sayım (sn); her yeni oyuncuda en az bu kadar süre kalır
@@ -3651,7 +3656,8 @@ const NET_CFG={
   alphabet:'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', codeLen:5,
 };
 const NET={ role:'', phase:'', ready:false, me:0, peer:null, host:null, code:'', players:[], names:[], set:null, cfg:null,
-            tick:0, hs:'', buf:[], play:null, ev:[], lastR:{}, lastC:[], lastIn:new Array(20).fill(0), menu:false, bg:0, bgLast:0, pingT:0, rtt:-1, joinT:0, hostT:0, warm:null, myName:'', libs:null, libP:null, pub:false, auto:false, cdEnd:0, cdShown:-1 };
+            tick:0, hs:'', buf:[], play:null, ev:[], lastR:{}, lastC:[], lastIn:new Array(20).fill(0), menu:false, bg:0, bgLast:0, pingT:0, rtt:-1, joinT:0, hostT:0, warm:null, myName:'', libs:null, libP:null, pub:false, auto:false, cdEnd:0, cdShown:-1,
+            off:0, ded:false, lead:false, dedRoom:false, pubSrv:false, srvOk:false, srvP:null, busy:false };
 // Yerel oyuncu(lar): çevrim içi yarışta yalnızca bu cihazdaki oyuncu
 const LP=()=>(NET.role&&R.mode==='net')?[R.players[NET.me]].filter(Boolean):R.players;
 // Sürüş yardımcıları: çevrim içi yarışta her oyuncunun kendi ayarı geçerlidir
@@ -3729,7 +3735,41 @@ class NetMultiPeer extends NetEm{
   reconnect(){}
   destroy(){ for(const q of this.subs){ try{ q.destroy(); }catch(e){} } }
 }
-function netLib(){ const L=NET.libs; return (L&&L.length)?function(id){ return new NetMultiPeer(id,L); }:null; }
+/* ---- yarış sunucusu ----
+   Sunucu varsa odalar orada kurulur ve yarışı sunucu yürütür: oyuncuların hepsi konuktur, kimse çıkınca yarış bitmez.
+   Sunucuya WebSocket ile bağlanılır; bir bağlantı bir oyuncudur. Sunucuya ulaşılamazsa eski yol (tarayıcılar arası) kullanılır. */
+function netSrvBase(){
+  let u=NET_CFG.srv;
+  try{ const q=new URLSearchParams(location.search).get('sunucu'); if(q) localStorage.setItem('apex20_sunucu',q); u=q||localStorage.getItem('apex20_sunucu')||u; }catch(e){}
+  return u?String(u).replace(/\/+$/,''):'';
+}
+function netSrvWs(){ return netSrvBase().replace(/^http/,'ws')+'/ws'; }
+function netSrvFetch(path,opt,ms){
+  const base=netSrvBase(); if(!base||typeof fetch==='undefined') return Promise.reject(new Error('yok'));
+  return Promise.race([fetch(base+path,Object.assign({cache:'no-store'},opt||{})).then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.json(); }),new Promise((_,no)=>setTimeout(()=>no(new Error('süre')),ms||4000))]);
+}
+function netSrvCheck(){
+  if(!netSrvBase()){ NET.srvOk=false; return NET.srvP=Promise.resolve(false); }
+  return NET.srvP=netSrvFetch('/durum',null,4000).then(j=>(NET.srvOk=!!j&&j.v===NET_CFG.proto),()=>(NET.srvOk=false));
+}
+class NetWsConn extends NetEm{ constructor(p){ super(); this.p=p; this.open=false; }
+  send(m){ const ws=this.p.ws; if(this.open&&ws&&ws.readyState===1) ws.send(JSON.stringify(m)); }
+  close(){ if(!this.open) return; this.open=false; try{ this.p.ws.close(); }catch(e){} this.emit('close'); } }
+class NetWsPeer extends NetEm{
+  constructor(id){ super(); this.id=id; this.c=null;
+    try{ const ws=this.ws=new WebSocket(netSrvWs());
+      ws.onopen=()=>this.emit('open',id);
+      ws.onerror=()=>{ if(!this.c||!this.c.open) this.emit('error',{type:'server-error'}); };
+      ws.onclose=()=>{ const c=this.c; if(c&&c.open){ c.open=false; c.emit('close'); } };
+      ws.onmessage=e=>{ let d; try{ d=JSON.parse(e.data); }catch(x){ return; } const c=this.c; if(!c||!d||typeof d!=='object') return;
+        if(c.open){ c.emit('data',d); return; }
+        if(d.__ok){ c.open=true; c.emit('open'); } else if(d.__no) this.emit('error',{type:'peer-unavailable'}); };
+    }catch(e){ setTimeout(()=>this.emit('error',{type:'server-error'}),0); } }
+  connect(dest){ const c=this.c=new NetWsConn(this); try{ this.ws.send(JSON.stringify({__j:dest})); }catch(e){} return c; }
+  reconnect(){}
+  destroy(){ try{ this.ws.close(); }catch(e){} }
+}
+function netLib(){ if(NET.srvOk) return function(id){ return new NetWsPeer(id); }; const L=NET.libs; return (L&&L.length)?function(id){ return new NetMultiPeer(id,L); }:null; }
 function netLoadLib(){
   if(NET.libP) return NET.libP;
   const W=window,test=W.__ApexPeer||W.__ApexJoinRoom;
@@ -3750,7 +3790,7 @@ const netMyAs=()=>({tc:!!save.tc,abs:!!save.abs,bAssist:!!save.bAssist});
 function netCode(){ let c=''; for(let k=0;k<NET_CFG.codeLen;k++) c+=NET_CFG.alphabet[Math.random()*NET_CFG.alphabet.length|0]; return c; }
 const NET_ERR={ lib:'Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.', none:'Oda bulunamadı. Kodu kontrol et; oda sahibinin odası açık olmalı.',
   time:'Odaya bağlanılamadı. Kodu ve odanın açık olduğunu kontrol et; yine olmazsa ağın doğrudan bağlantıya izin vermiyor olabilir.', full:'Oda dolu.', race:'Bu odada yarış sürüyor; bitince tekrar dene.',
-  ver:'Oyun sürümleri farklı: iki taraf da sayfayı yenilesin.', bye:'Oda sahibi odayı kapattı.', lost:'Oda sahibiyle bağlantı koptu.', srv:'Eşleştirme sunucusuna ulaşılamadı. Biraz sonra tekrar dene.', code:'Oda kodu 5 karakter olmalı.' };
+  ver:'Oyun sürümleri farklı: iki taraf da sayfayı yenilesin.', bye:'Oda sahibi odayı kapattı.', lost:'Oda sahibiyle bağlantı koptu.', srv:'Eşleştirme sunucusuna ulaşılamadı. Biraz sonra tekrar dene.', srvFull:'Yarış sunucusu şu an oda kuramıyor (dolu ya da ulaşılamıyor). Biraz sonra tekrar dene.', code:'Oda kodu 5 karakter olmalı.' };
 
 /* ---- eşleştirme sunucusuna ön bağlantı ----
    Oda kurmanın yavaş kısmı kütüphanenin inmesi ve eşleştirme sunucusuna bağlanmaktır. İkisi de Çevrim İçi ekranı
@@ -3759,7 +3799,7 @@ function netWarm(tries){
   if(NET.warm||NET.peer) return;
   const w=NET.warm={peer:null,code:netCode(),open:false};
   const dead=why=>{ if(NET.warm!==w) return; NET.warm=null; try{ if(w.peer) w.peer.destroy(); }catch(e){} if(NET.role&&!NET.peer) netFail(why); };
-  netLoadLib().then(()=>{
+  (NET.srvP||Promise.resolve()).then(()=>NET.srvOk?null:netLoadLib()).then(()=>{
     if(NET.warm!==w) return;
     const P=netLib(),peer=w.peer=new P(NET_CFG.prefix+w.code,{debug:0});
     peer.on('open',()=>{ if(NET.warm!==w) return; w.open=true; netAdopt(); });
@@ -3790,8 +3830,18 @@ function netAdopt(){
 
 /* ---- oda kurma (oda sahibi) ---- */
 function netHost(){
-  if(NET.role) return; initAudio();
-  NET.role='host'; NET.phase='lobby'; NET.ready=false; NET.me=0; NET.rtt=-1;
+  if(NET.role||NET.busy) return; initAudio();
+  if(netSrvBase()){ NET.busy=true; netStatus('Oda kuruluyor…');
+    (NET.srvP||netSrvCheck()).then(()=>{ if(!NET.srvOk){ NET.busy=false; netHostP2P(); return; }
+      netSrvFetch('/oda',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({v:NET_CFG.proto,set:{track:save.track,laps:save.laps,diff:save.diff,weather:save.weather}})},6000)
+        .then(j=>{ NET.busy=false; if(!j||typeof j.code!=='string') throw new Error('kod'); $('onCode').value=j.code; netJoin(); },
+              ()=>{ NET.busy=false; netStatus(NET_ERR.srvFull); }); });
+    return; }
+  netHostP2P();
+}
+function netHostP2P(){
+  if(NET.role) return;
+  NET.role='host'; NET.phase='lobby'; NET.ready=false; NET.me=0; NET.rtt=-1; NET.ded=false; NET.off=0;
   NET.players=[{name:netMyName()||'OYUNCU 1',tyre:save.tyre,as:netMyAs(),conn:null,on:true}];
   netStatus('Oda kuruluyor…'); netLobbyRender();
   clearTimeout(NET.hostT); NET.hostT=setTimeout(()=>{ if(NET.role==='host'&&!NET.ready){ netCool(); netFail('srv'); } },NET_CFG.joinTimeout);
@@ -3802,7 +3852,7 @@ function netHostMsg(conn,m){
   const k=NET.players.findIndex(q=>q.conn===conn);
   if(m.t==='hello'){
     if(k>=0) return;
-    const no=m.v!==NET_CFG.proto?'ver':(NET.phase!=='lobby'?'race':(NET.players.length>=NET_CFG.max?'full':''));
+    const no=m.v!==NET_CFG.proto?'ver':(NET.phase!=='lobby'?'race':(NET.players.length>=NET_CFG.max+NET.off?'full':''));
     if(no){ netSendTo(conn,{t:'no',why:no}); return; }
     const a=m.as&&typeof m.as==='object'?m.as:{};
     NET.players.push({name:cleanName(m.name)||('OYUNCU '+(NET.players.length+1)),tyre:[0,1,2].includes(m.tyre)?m.tyre:1,as:{tc:a.tc!==false,abs:a.abs!==false,bAssist:a.bAssist===true},conn,on:true});
@@ -3810,42 +3860,57 @@ function netHostMsg(conn,m){
   }
   if(k<1) return;
   if(m.t==='i'&&Array.isArray(m.a)){
-    const I=INPUT[k],n=v=>(typeof v==='number'&&v===v)?v:0,f=m.f|0;
+    const I=INPUT[k-NET.off],n=v=>(typeof v==='number'&&v===v)?v:0,f=m.f|0;
     I.thr=clamp(n(m.a[0]),0,1); I.brk=clamp(n(m.a[1]),0,1); I.steer=clamp(n(m.a[2]),-1,1); I.ers=!!(f&1); I.back=!!(f&2);
     if(f&4) I.drs=true; if(f&8) I.reset=true; if(f&16) I.tyre=true; if(f&32) I.pit=true;
     NET.lastIn[k]=performance.now();
   } else if(m.t==='p') netSendTo(conn,{t:'q',n:m.n});
   else if(m.t==='bye') netDrop(conn);
+  else if(NET.ded&&k===1&&NET.phase==='lobby'){            // sunucu odası: odayı kuran (ilk oyuncu) yarışı yönetir
+    if(m.t==='go') netStart();
+    else if(m.t==='set'&&netCfgOk(m.set)){ netApplySet(m.set); netLobbyCast(); }
+    else if(m.t==='pub'){ NET.pub=!!m.on; netLobbyCast(); }
+  }
+}
+function netApplySet(c){ if(save.track!==c.track){ save.track=c.track; setTrack(); } save.laps=c.laps; save.diff=c.diff; save.weather=c.weather; }
+// Sunucuda çalışan oda: oyuncu yoktur, yarışı benzetir ve konuklara yollar (NET.players[0] yer tutucudur)
+function netDedHost(set){
+  if(NET.role) netLeave();
+  NET.role='host'; NET.ded=true; NET.off=1; NET.phase='lobby'; NET.ready=false; NET.me=-1; NET.pub=false; NET.auto=false; NET.cdEnd=0;
+  if(netCfgOk(set)) netApplySet(set);
+  NET.players=[{name:'SUNUCU',tyre:1,as:{},conn:null,on:false}];
+  netWarm(0); netAdopt();
 }
 function netDrop(conn){
   const k=NET.players.findIndex(q=>q.conn===conn); if(k<1) return;
   const q=NET.players[k];
   if(NET.phase==='lobby'){ NET.players.splice(k,1); netLobbyCast(); return; }
   if(!q.on) return; q.on=false; q.conn=null;
-  const c=R.mode==='net'?R.players[k]:null; if(c&&!c.finished&&!c.out) c.bot=true;
+  const c=R.mode==='net'?R.players[k-NET.off]:null; if(c&&!c.finished&&!c.out) c.bot=true;
   toast(q.name+' bağlantısı koptu · aracını yapay zekâ sürüyor'); netTag();
 }
 function netLobbyCast(){
   if(NET.role!=='host') return;
-  const set={track:save.track,laps:save.laps,diff:save.diff,weather:save.weather},names=NET.players.map(q=>q.name);
+  const off=NET.off,set={track:save.track,laps:save.laps,diff:save.diff,weather:save.weather},names=NET.players.slice(off).map(q=>q.name);
   const cd=NET.cdEnd?Math.max(0,Math.ceil((NET.cdEnd-Date.now())/1000)):-1;
-  for(let k=1;k<NET.players.length;k++) netTo(k,{t:'lobby',me:k,players:names,set,cd});
+  for(let k=1;k<NET.players.length;k++) netTo(k,{t:'lobby',me:k-off,players:names,set,cd,ded:off,lead:off&&k===1?1:0,pub:NET.pub?1:0});
   netLobbyRender();
 }
 function netStart(){
   if(NET.role!=='host'||!NET.ready) return;
   NET.players=NET.players.filter((q,i)=>i===0||(q.on&&q.conn));
-  const me=NET.players[0]; me.name=netMyName()||me.name; me.tyre=save.tyre; me.as=netMyAs();
-  NET.cfg={track:save.track,laps:save.laps,diff:save.diff,weather:save.weather,players:NET.players.map(q=>({name:q.name,tyre:q.tyre,as:q.as}))};
-  NET.phase='race'; if(NET.pub) roomPublish(true);
-  for(let k=1;k<NET.players.length;k++){ INPUT[k].thr=INPUT[k].brk=INPUT[k].steer=0; NET.lastIn[k]=performance.now(); netTo(k,{t:'start',me:k,cfg:NET.cfg}); }
-  show('online',false); beginRace('net');
+  if(NET.players.length<=NET.off) return;
+  if(!NET.ded){ const me=NET.players[0]; me.name=netMyName()||me.name; me.tyre=save.tyre; me.as=netMyAs(); }
+  NET.cfg={track:save.track,laps:save.laps,diff:save.diff,weather:save.weather,players:NET.players.slice(NET.off).map(q=>({name:q.name,tyre:q.tyre,as:q.as}))};
+  NET.phase='race'; NET.cdEnd=0; if(NET.pub&&!NET.ded) roomPublish(true);
+  for(let k=1;k<NET.players.length;k++){ const j=k-NET.off; INPUT[j].thr=INPUT[j].brk=INPUT[j].steer=0; NET.lastIn[k]=performance.now(); netTo(k,{t:'start',me:j,cfg:NET.cfg}); }
+  if(!NET.ded) show('online',false); beginRace('net');
 }
 // Her fizik adımından sonra: anlık görüntü, yavaş eşitleme ve yarış sonu bildirimi
 function netHostStep(){
   NET.tick++;
   if(NET.tick%30===0){ const now=performance.now();
-    for(let k=1;k<NET.players.length;k++){ const I=INPUT[k],q=NET.players[k],gap=now-NET.lastIn[k]; if(!q.on) continue;
+    for(let k=1;k<NET.players.length;k++){ const I=INPUT[k-NET.off],q=NET.players[k],gap=now-NET.lastIn[k]; if(!q.on) continue;
       if(gap>NET_CFG.silence*1000) netDrop(q.conn);                                    // uzun süredir ses yok: bağlantı koptu say
       else if(gap>NET_CFG.inputTimeout*1000){ I.thr=0; I.brk=0.25; I.steer=0; I.ers=false; } } }
   if(R.state!==NET.hs){ NET.hs=R.state;
@@ -3919,17 +3984,19 @@ function netGuestMsg(m){
   else if(m.t==='d'){ if(NET.phase==='race'&&R.mode==='net') netOnSlow(m); }
   else if(m.t==='lobby'){
     if(!Array.isArray(m.players)||!netCfgOk(m.set)) return;
-    clearTimeout(NET.joinT); NET.ready=true; if(NET.phase==='join') NET.phase='lobby';
-    NET.names=m.players.slice(0,NET_CFG.max).map((n,i)=>cleanName(n)||('OYUNCU '+(i+1))); NET.me=clamp(m.me|0,1,Math.max(1,NET.names.length-1));
+    clearTimeout(NET.joinT); NET.ready=true;
+    if(NET.phase!=='lobby') NET.phase='lobby';
+    NET.names=m.players.slice(0,NET_CFG.max).map((n,i)=>cleanName(n)||('OYUNCU '+(i+1))); NET.me=clamp(m.me|0,0,Math.max(0,NET.names.length-1));
+    NET.dedRoom=!!m.ded; NET.lead=!!m.lead; NET.pubSrv=!!m.pub;
     NET.set={track:m.set.track,laps:m.set.laps,diff:m.set.diff,weather:m.set.weather}; NET.cdEnd=(typeof m.cd==='number'&&m.cd>=0)?Date.now()+clamp(m.cd,0,120)*1000:0;
     netStatus(''); netLobbyRender();
   }
   else if(m.t==='start'){
-    const c=m.cfg; if(!netCfgOk(c)||!Array.isArray(c.players)||c.players.length<2||c.players.length>NET_CFG.max) return;
+    const c=m.cfg; if(!netCfgOk(c)||!Array.isArray(c.players)||c.players.length<1||c.players.length>NET_CFG.max) return;
     clearTimeout(NET.joinT);
     NET.cfg={track:c.track,laps:c.laps,diff:c.diff,weather:c.weather,players:c.players.map((q,i)=>{ q=q&&typeof q==='object'?q:{}; const a=q.as&&typeof q.as==='object'?q.as:{};
       return {name:cleanName(q.name)||('OYUNCU '+(i+1)),tyre:[0,1,2].includes(q.tyre)?q.tyre:1,as:{tc:a.tc!==false,abs:a.abs!==false,bAssist:a.bAssist===true}}; })};
-    NET.names=NET.cfg.players.map(q=>q.name); NET.me=clamp(m.me|0,1,NET.cfg.players.length-1); NET.ready=true; NET.phase='race';
+    NET.names=NET.cfg.players.map(q=>q.name); NET.me=clamp(m.me|0,0,NET.cfg.players.length-1); NET.ready=true; NET.phase='race';
     if(save.track!==c.track){ save.track=c.track; setTrack(); if(segPaint.segTrack) segPaint.segTrack(); }
     for(const id of ['online','menu','setup','howto','settings']) show(id,false);
     beginRace('net');
@@ -4008,7 +4075,7 @@ function netLeave(){
   NET.role=''; NET.phase=''; NET.ready=false; NET.peer=null; NET.menu=false; clearTimeout(NET.joinT); clearTimeout(NET.hostT);
   if(role==='host'&&NET.pub){ NET.role='host'; roomPublish(true); NET.role=''; } NET.pub=false; NET.auto=false; NET.cdEnd=0; NET.cdShown=-1;
   if(role==='host') for(const q of NET.players) netSendTo(q.conn,{t:'bye'}); else netSendTo(NET.host,{t:'bye'});
-  NET.players=[]; NET.host=null; NET.names=[]; NET.buf=[];
+  NET.players=[]; NET.host=null; NET.names=[]; NET.buf=[]; NET.ded=false; NET.off=0; NET.lead=false; NET.dedRoom=false; NET.pubSrv=false; NET.busy=false;
   if(NET.bg){ clearInterval(NET.bg); NET.bg=0; }
   if(peer) setTimeout(()=>{ try{ peer.destroy(); }catch(e){} },200);      // "kapattı" iletisinin gitmesi için kısa bekleme
   const el=$('netTag'); if(el) el.classList.add('hidden');
@@ -4021,21 +4088,21 @@ function netPauseUI(net){
 function openOnline(code){
   for(const id of ['menu','howto']) show(id,false); show('online',true);
   $('onName').value=save.name||''; if(code) $('onCode').value=code;
-  if(!NET.role){ netStatus(''); netWarm(0); } netLobbyRender(); roomsRender(); roomsFetch();
+  if(!NET.role){ netStatus(''); if(!NET.warm) netCool(); netSrvCheck().then(()=>{ if(NET.srvOk) $('onNote').textContent='Oda kur ve kodu arkadaşlarına yolla ya da açık odalardan birine katıl. Bir yarışa en çok 20 oyuncu girer; boş kalan araçları yapay zekâ sürer. Yarışı oyun sunucusu yürütür: biri çıksa da yarış herkes için sürer.'; if(!NET.role&&!NET.warm) netWarm(0); roomsFetch(); }); } netLobbyRender(); roomsRender();
 }
 function netLobbyRender(){
-  const room=!!NET.role&&NET.ready,host=NET.role==='host';
+  const room=!!NET.role&&NET.ready,host=NET.role==='host',ctl=host||NET.lead,pub=host?NET.pub:NET.pubSrv;
   show('onHome',!NET.role); show('onLobby',room);
   $('bOnBack').textContent=NET.role?(host?'Odayı Kapat':'Odadan Ayrıl'):'Geri';
   if(!room) return;
   $('onCodeShow').textContent=NET.code;
   const names=host?NET.players.map(q=>q.name):NET.names;
-  $('onList').innerHTML=names.map((n,i)=>'<div>'+cleanName(n)+'<span>'+(i===0?'Oda sahibi':'Oyuncu '+(i+1))+(i===NET.me?' · sen':'')+'</span></div>').join('');
+  $('onList').innerHTML=names.map((n,i)=>'<div>'+cleanName(n)+'<span>'+(i===0?(NET.dedRoom?'Odayı kuran':'Oda sahibi'):'Oyuncu '+(i+1))+(i===NET.me?' · sen':'')+'</span></div>').join('');
   const set=host?save:NET.set;
-  $('onSet').textContent=(set?setupLine(set):'')+(host?(names.length<2?' · Arkadaşların kodu girince burada görünür; tek başına da başlatabilirsin':''):' · Oda sahibinin yarışı başlatması bekleniyor');
-  show('bNetStart',host); show('bNetSetup',host); show('bPub',host);
-  $('bPub').textContent=NET.pub?'Herkese Açık ✓':'Herkese Aç'; $('bPub').classList.toggle('big',!!NET.pub);
-  if(host&&NET.pub) $('onSet').textContent=setupLine(save)+' · oda herkese açık: listede görünüyor, isteyen katılabilir';
+  $('onSet').textContent=(set?setupLine(set):'')+(ctl?(names.length<2?' · Arkadaşların kodu girince burada görünür; tek başına da başlatabilirsin':''):(NET.dedRoom?' · Odayı kuranın yarışı başlatması bekleniyor':' · Oda sahibinin yarışı başlatması bekleniyor'));
+  show('bNetStart',ctl); show('bNetSetup',ctl); show('bPub',ctl);
+  $('bPub').textContent=pub?'Herkese Açık ✓':'Herkese Aç'; $('bPub').classList.toggle('big',!!pub);
+  if(ctl&&pub) $('onSet').textContent=(set?setupLine(set):'')+' · oda herkese açık: listede görünüyor, isteyen katılabilir';
   const sec=NET.cdEnd?Math.max(0,Math.ceil((NET.cdEnd-Date.now())/1000)):-1;
   if(sec>=0) netStatus('Yarış '+sec+' sn sonra başlıyor · '+names.length+'/'+NET_CFG.max+' oyuncu'); else if(host&&NET.auto) netStatus('Oyuncu bekleniyor · ikinci oyuncu gelince geri sayım başlar'); else if($('onStat').textContent.indexOf('Yarış ')===0) netStatus('');
 }
@@ -4049,6 +4116,11 @@ function roomPublish(closed){
   boardLib().then(N=>{ const ev=N.finalizeEvent({kind:BOARD.kind,created_at:Math.floor(Date.now()/1000),tags:[['d','apex20:oda'],['t',ROOMS.tag]],content:JSON.stringify(body)},bytesOf(save.nkey)); for(const q of BOARD.pool.publish(BOARD.relays,ev)) q.catch(()=>{}); }).catch(()=>{});
 }
 function roomsFetch(then){
+  if(NET.srvOk&&!ROOMS.busy){ ROOMS.busy=true; ROOMS.lastGet=Date.now();
+    netSrvFetch('/odalar',null,4000).then(a=>{ ROOMS.list=(Array.isArray(a)?a:[]).filter(d=>d&&typeof d.code==='string'&&/^[A-Z0-9]{5}$/.test(d.code)&&Number.isInteger(d.tr)&&TRACKS[d.tr]&&d.p>=1&&d.p<NET_CFG.max)
+        .map(d=>({code:d.code,n:cleanName(d.n)||'Oyuncu',p:d.p|0,tr:d.tr,laps:[3,5,10,20].includes(d.laps)?d.laps:5,at:0})).slice(0,8); },()=>{ ROOMS.list=[]; })
+      .then(()=>{ ROOMS.busy=false; roomsRender(); if(then) then(); });
+    return; }
   if(!boardOnline()||ROOMS.busy){ if(then&&!boardOnline()) then(); return; } ROOMS.busy=true; ROOMS.lastGet=Date.now();
   boardLib().then(N=>BOARD.pool.querySync(BOARD.relays,{kinds:[BOARD.kind],'#t':[ROOMS.tag],since:Math.floor(Date.now()/1000)-ROOMS.fresh,limit:60},{maxWait:3000})).then(evs=>{
     const by={},now=Date.now()/1000;
@@ -4059,7 +4131,7 @@ function roomsFetch(then){
 }
 function roomsRender(){
   const el=$('onRooms'); if(!el) return;
-  el.innerHTML='<b>Açık odalar</b>'+(ROOMS.list.length?ROOMS.list.map(r=>'<div><span>'+r.n+' · '+TRACKS[r.tr].name+' · '+r.laps+' tur · '+r.p+'/'+NET_CFG.max+' oyuncu</span><button class="btn sm" data-c="'+r.code+'">Katıl</button></div>').join(''):'<small>'+(boardOnline()?'Şu an açık oda yok':'Oda listesine ulaşılamadı')+'</small>');
+  el.innerHTML='<b>Açık odalar</b>'+(ROOMS.list.length?ROOMS.list.map(r=>'<div><span>'+r.n+' · '+TRACKS[r.tr].name+' · '+r.laps+' tur · '+r.p+'/'+NET_CFG.max+' oyuncu</span><button class="btn sm" data-c="'+r.code+'">Katıl</button></div>').join(''):'<small>'+((NET.srvOk||boardOnline())?'Şu an açık oda yok':'Oda listesine ulaşılamadı')+'</small>');
   for(const b of el.querySelectorAll('button')) b.addEventListener('click',()=>{ $('onCode').value=b.dataset.c; netJoin(); });
 }
 // Eşleşme odası (oda sahibi): ikinci oyuncu gelince geri sayım başlar, dolunca ya da süre bitince yarış başlar
@@ -4082,9 +4154,9 @@ function roomTick(){
 function netBindUI(){
   $('bHost').addEventListener('click',()=>netHost());
   $('bJoin').addEventListener('click',netJoin);
-  $('bPub').addEventListener('click',()=>{ if(NET.role!=='host') return; NET.pub=!NET.pub; roomPublish(!NET.pub); netLobbyRender(); });
+  $('bPub').addEventListener('click',()=>{ if(NET.role==='guest'){ if(NET.lead) netSend({t:'pub',on:!NET.pubSrv}); return; } if(NET.role!=='host') return; NET.pub=!NET.pub; roomPublish(!NET.pub); netLobbyRender(); });
   if(boardOnline()&&!ROOMS.timer) ROOMS.timer=setInterval(roomTick,2500);
-  $('bNetStart').addEventListener('click',netStart);
+  $('bNetStart').addEventListener('click',()=>{ if(NET.role==='guest'){ if(NET.lead) netSend({t:'go'}); } else netStart(); });
   $('bNetSetup').addEventListener('click',()=>openSetup('online'));
   $('bOnBack').addEventListener('click',()=>{ if(NET.role){ netLeave(); netStatus(''); netLobbyRender(); netWarm(0); } else { netCool(); show('online',false); show('menu',true); } });
   $('bCopy').addEventListener('click',()=>{

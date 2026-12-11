@@ -1,0 +1,17 @@
+{
+  "name": "apex20-sunucu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Apex 20 yarış sunucusu: çevrim içi odaları ve yarışları yürütür",
+  "type": "module",
+  "main": "sunucu/sunucu.mjs",
+  "scripts": {
+    "start": "node sunucu/sunucu.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
