@@ -27,6 +27,7 @@
 <meta name="twitter:image" content="https://halit-project.github.io/apex20/kapak.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Apex 20","url":"https://halit-project.github.io/apex20/","image":"https://halit-project.github.io/apex20/kapak.jpg","description":"Apex 20: indirmeden tarayıcıda oynanan ücretsiz 3B açık tekerlekli yarış oyunu. 20 araç, 5 pist, pit stop, yağmur, sezon modu ve iki kişilik bölünmüş ekran.","genre":["Yarış","Spor"],"gamePlatform":"Web tarayıcısı","applicationCategory":"Game","operatingSystem":"Any","inLanguage":"tr","playMode":["SinglePlayer","MultiPlayer"],"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}</script>
 <!--CGSDK-->
+<!--CGSDK-->
 <style>
 :root{--acc:#ff5a1f;--acc2:#ffc247;--pn:rgba(9,11,19,.74);--tx:#f6f2ea;--dim:#a9a6b4;--ok:#35e07c;--pur:#c77dff}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -720,7 +721,8 @@ const SAVE_KEY='apex20_kayit';
 // Oyuncu adı ve ağdan gelen metinler: yalnızca harf, rakam, boşluk ve birkaç işaret (HTML'e güvenle yazılabilsin)
 const cleanText=(v,n)=>String(v==null?'':v).replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû .,:;·+%()\/!?\-—]/g,'').slice(0,n||80);
 const cleanName=v=>cleanText(v,10).replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü _\-]/g,'').trim();
-const save={ bestLap:null, bestPos:null, rec:{}, track:0, vol:0.7, gfx:'orta', laps:5, diff:'normal', tyre:1, quali:true, tc:true, abs:true, line:false, bAssist:false, formation:false, weather:'kuru', season:null, lang:'tr', seenHow:false, seenSetup:false, name:'', radioVoice:true, board:{}, nkey:'' };
+const CGB=typeof window!=='undefined'&&window.__ApexCG===1;      // CrazyGames sürümü: İngilizce, 3 tur, sıralama turu kapalı, açılışta kurallar ekranı yok
+const save={ bestLap:null, bestPos:null, rec:{}, track:0, vol:0.7, gfx:'orta', laps:CGB?3:5, diff:'normal', tyre:1, quali:!CGB, tc:true, abs:true, line:false, bAssist:false, formation:false, weather:'kuru', season:null, lang:CGB?'en':'tr', seenHow:CGB, seenSetup:false, name:'', radioVoice:true, board:{}, nkey:'' };
 function loadSave(){
   try{
     const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
