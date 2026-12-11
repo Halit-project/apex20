@@ -26,6 +26,7 @@
 <meta name="twitter:description" content="Apex 20: indirmeden tarayıcıda oynanan ücretsiz 3B açık tekerlekli yarış oyunu. 20 araç, 5 pist, pit stop, yağmur, sezon modu ve iki kişilik bölünmüş ekran.">
 <meta name="twitter:image" content="https://halit-project.github.io/apex20/kapak.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Apex 20","url":"https://halit-project.github.io/apex20/","image":"https://halit-project.github.io/apex20/kapak.jpg","description":"Apex 20: indirmeden tarayıcıda oynanan ücretsiz 3B açık tekerlekli yarış oyunu. 20 araç, 5 pist, pit stop, yağmur, sezon modu ve iki kişilik bölünmüş ekran.","genre":["Yarış","Spor"],"gamePlatform":"Web tarayıcısı","applicationCategory":"Game","operatingSystem":"Any","inLanguage":"tr","playMode":["SinglePlayer","MultiPlayer"],"offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}</script>
+<!--CGSDK-->
 <style>
 :root{--acc:#ff5a1f;--acc2:#ffc247;--pn:rgba(9,11,19,.74);--tx:#f6f2ea;--dim:#a9a6b4;--ok:#35e07c;--pur:#c77dff}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -231,6 +232,10 @@ body.touch .h-radio{top:74px;right:8px;font-size:12px;max-width:58vw}
 #onList{display:flex;flex-direction:column;gap:6px;min-width:280px;max-height:34vh;overflow:auto}
 #onList div{display:flex;justify-content:space-between;gap:16px;background:rgba(255,255,255,.06);border-radius:6px;padding:7px 12px;font-weight:700}
 #onList div span{color:var(--dim);font-weight:600;font-size:12px}
+#cgBan{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:300px;height:250px;display:none}
+@media (min-width:1180px) and (min-height:600px){body.cg #cgBan{display:block}}
+body.cg #bOnline{display:none}
+body.cg #bSplit{grid-column:span 2}
 .qNote{color:var(--dim);font-size:12px;text-align:center;max-width:min(90vw,440px);margin-top:-4px}
 #onRooms{display:flex;flex-direction:column;gap:6px;min-width:min(90vw,440px)}
 #onRooms b{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);text-align:center}
@@ -321,7 +326,8 @@ body.touch #lights{top:19%}
   <div class="row"><button class="btn ghost sm" id="bSettings">Ayarlar</button><button class="btn ghost sm" id="bHow">Nasıl Oynanır</button></div>
   <div class="rec" id="records"></div>
   <div id="board"></div>
-  <div id="ver">Sürüm 34</div>
+  <div id="ver">Sürüm 35</div>
+  <div id="cgBan"></div>
 </div>
 
 <div id="setup" class="screen hidden"><div class="panel">
@@ -1619,6 +1625,7 @@ function recFrame(){
   P.head=(P.head+1)%P.n; if(P.len<P.n) P.len++;
 }
 function startReplay(from){
+  cgPlay(false);
   const P=REP; if(R.rep||P.len<P.hz*2||!R.players.length) return false;
   R.rep={i:0,from,wasPaused:R.paused,keep:R.cars.map(c=>({x:c.x,z:c.z,h:c.h,v:c.v,steer:c.steer,flap:c.flap,idx:c.idx,gone:c.gone,hide:c.hide,brk:c.brk,pitT:c.pitT}))};
   R.paused=true; demo.car=R.players[0]; demo.cam=menuCam; demo.mode=2; demo.camH=demo.car.h;
@@ -2736,7 +2743,7 @@ function initAudio(){
   if(AU.ctx){ if(AU.ctx.state==='suspended') AU.ctx.resume(); return; }
   try{
     const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
-    const ctx=new C(); AU.ctx=ctx; AU.master=ctx.createGain(); AU.master.gain.value=save.vol; AU.master.connect(ctx.destination);
+    const ctx=new C(); AU.ctx=ctx; AU.master=ctx.createGain(); AU.master.gain.value=(CGS.mute||CGS.adOn)?0:save.vol; AU.master.connect(ctx.destination);
     const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; AU.noise=nb;
     for(let p=0;p<2;p++){
       const o1=ctx.createOscillator(),o2=ctx.createOscillator(),o3=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();
@@ -3352,6 +3359,37 @@ function applyLang(){
   netLobbyRender(); netPauseUI(R.mode==='net');
 }
 
+/* ---- CrazyGames ----
+   Oyun CrazyGames'te açıldığında onların SDK'sı yüklenir: oyun başladı/durdu bildirimi, yarış sonunda reklam molası,
+   menüde bir banner. SDK yoksa (GitHub Pages, itch.io) bu bölümdeki her şey hiçbir şey yapmaz. ?cg=1 ile SDK denenebilir. */
+const CGS={ ok:false, S:null, busy:false, adOn:false, play:false, mute:false, skip:false, n:0, ban:false };
+function cgLoad(){
+  try{ if(!window.CrazyGames&&new URLSearchParams(location.search).get('cg')==='1') return new Promise(res=>{ const sc=document.createElement('script'); sc.src='https://sdk.crazygames.com/crazygames-sdk-v3.js'; sc.onload=res; sc.onerror=res; document.head.appendChild(sc); setTimeout(res,8000); }); }catch(e){}
+  return Promise.resolve();
+}
+function cgInit(){
+  cgLoad().then(()=>{ const S=window.CrazyGames&&window.CrazyGames.SDK; if(!S) return null;
+    return S.init().then(()=>{ if(S.environment!=='crazygames'&&S.environment!=='local') return;
+      CGS.S=S; CGS.ok=true; document.body.classList.add('cg');
+      try{ CGS.mute=!!(S.game.settings&&S.game.settings.muteAudio); S.game.addSettingsChangeListener(st=>{ CGS.mute=!!(st&&st.muteAudio); cgVol(); }); }catch(e){}
+      cgVol(); if(inRace()&&!R.paused) cgPlay(true); cgBanner(); }); }).catch(()=>{});
+}
+function cgVol(){ if(AU.master) AU.master.gain.value=(CGS.mute||CGS.adOn)?0:save.vol; }
+function cgPlay(on){ if(!CGS.ok||CGS.play===on) return; CGS.play=on; try{ if(on) CGS.S.game.gameplayStart(); else CGS.S.game.gameplayStop(); }catch(e){} }
+// Reklam molası: oyun reklam bitene (ya da reklam gelmeyene) kadar ilerlemez; ses yalnızca reklam başlayınca kısılır
+function cgAd(then){
+  if(!CGS.ok){ then(); return; } if(CGS.busy) return; CGS.busy=true;
+  const done=()=>{ if(!CGS.busy) return; CGS.busy=false; CGS.adOn=false; cgVol(); then(); };
+  try{ CGS.S.ad.requestAd('midgame',{ adStarted:()=>{ CGS.adOn=true; cgVol(); }, adFinished:done, adError:done }); }catch(e){ done(); }
+}
+// Menü banner'ı: yalnızca ana menü açıkken ve ekran genişken; menü kapanınca temizlenir
+function cgBanner(){
+  if(!CGS.ok) return; const el=$('cgBan'); if(!el) return;
+  const want=!$('menu').classList.contains('hidden')&&getComputedStyle(el).display!=='none';
+  if(want===CGS.ban) return; CGS.ban=want;
+  try{ if(want) CGS.S.banner.requestBanner({id:'cgBan',width:300,height:250}).catch(()=>{}); else CGS.S.banner.clearBanner('cgBan'); }catch(e){}
+}
+
 /* ============================== ARAYÜZ ============================== */
 function show(id,on){ $(id).classList.toggle('hidden',!on); }
 const segPaint={};
@@ -3466,6 +3504,7 @@ function beginRace(mode,grid){
   for(const p of R.players) msgFor(p,form?'Isınma turu · sıranı koru, grid yerinde dur':mode==='tt'?'Zaman denemesi · temiz turların tabloya yazılır':mode==='quali'?'Sıralama: çizgiden sonraki ilk tur sayılır':R.wet>=WEATHER.toInter?'Islak zemin · '+TYRES[p.tyre].name+' lastikle start':(R.mustPit?'Zorunlu: en az 1 pit, 2 farklı lastik':'Pit stop serbest'),4);
   if(mode!=='quali'&&mode!=='tt'&&!form) for(const q of R.players) radio(q,R.mustPit?'Strateji: '+Math.max(1,Math.round(R.laps*0.45))+'. tur civarı pit · en az iki farklı lastik':'Telsiz kontrol · pit zorunlu değil, lastik biterse çağırırız',0,false,1);
   if(mode==='net') netRaceBegin();
+  cgPlay(true); cgBanner();
 }
 function showQualiResults(){
   const rows=R.qualiRows,best=rows[0].t; let html='<tr><th>Sıra</th><th>Pilot</th><th>Takım</th><th>Süre</th><th>Fark</th></tr>';
@@ -3480,10 +3519,11 @@ function togglePause(){
   if(R.rep){ endReplay(); return; }
   if(!inRace()) return;
   if(NET.role){ NET.menu=!NET.menu; show('pause',NET.menu); return; }      // çevrim içi yarış durdurulamaz: menü yarışın üstünde açılır
-  R.paused=!R.paused; show('pause',R.paused);
+  R.paused=!R.paused; show('pause',R.paused); cgPlay(!R.paused);
   if(AU.ctx){ if(R.paused) AU.ctx.suspend(); else AU.ctx.resume(); }
 }
 function toMenu(keepNet){
+  cgPlay(false);
   R.ff=false; show('dnf',false);
   keepNet=keepNet===true&&!!NET.role; if(NET.role&&!keepNet) netLeave();
   NET.menu=false; show('netTag',false);
@@ -3497,6 +3537,7 @@ function toMenu(keepNet){
 }
 // Podyum töreni: ilk üç pilot pit binasının çatısındaki podyuma çıkar
 function startPodium(){
+  cgPlay(false);
   R.ff=false; show('dnf',false);
   NET.menu=false; show('pause',false);
   R.state='podium'; R.podT=0; rankCars(); R.final=classify();
@@ -3531,6 +3572,11 @@ function updatePodium(dt){
   const j=Math.abs(Math.sin(R.podT*5))*0.12; if(podFigs[0]) podFigs[0].group.position.y=P.spots[0].y+j;      // birinci sevinçten zıplar
 }
 function showResults(){
+  cgPlay(false);
+  if(CGS.ok&&!CGS.skip&&!NET.role&&(R.mode==='career'||R.mode==='split')){            // CrazyGames: yarış sonunda bir reklam molası (en çok 3 dakikada bir; sıklığı SDK belirler)
+    if(!CGS.busy) cgAd(()=>{ CGS.skip=true; try{ showResults(); } finally{ CGS.skip=false; } });
+    return;
+  }
   R.ff=false; show('dnf',false);
   NET.menu=false; show('pause',false);
   R.state='results'; hidePodium(); show('bGoRace',false);
@@ -3605,7 +3651,7 @@ function bindUI(){
   segInit('segTyre',()=>save.tyre,v=>{ save.tyre=+v; });
   segInit('segGfx',()=>save.gfx,v=>{ save.gfx=v; applyGfx(); });
   $('vol').value=Math.round(save.vol*100);
-  $('vol').addEventListener('input',e=>{ save.vol=clamp(+e.target.value/100,0,1); if(AU.master) AU.master.gain.value=save.vol; storeSave(); });
+  $('vol').addEventListener('input',e=>{ save.vol=clamp(+e.target.value/100,0,1); cgVol(); storeSave(); });
   $('bCareer').addEventListener('click',()=>{ seasonRace=false; startRace('career'); });
   $('bOnline').addEventListener('click',()=>openOnline());
   $('bTT').addEventListener('click',()=>{ seasonRace=false; startRace('tt'); });
@@ -4254,6 +4300,7 @@ function frame(now){
     if(key!==dnfShown){ dnfShown=key; show('dnf',!!key); if(key){ show('dnfBtns',!R.ff);
       $('dnfWhy').textContent=R.ff?'Yarış tamamlanıyor… · tur '+clamp(R.order[0].lap+1,1,R.laps)+'/'+R.laps:'Neden: '+p0.outWhy+' · tur '+clamp(p0.lap+1,1,R.laps)+'/'+R.laps+(p0.garage?' · aracın garajda':' · kurtarma aracı aracını garaja götürüyor'); } } }
   netLobbyTick();
+  if(CGS.ok&&++CGS.n%15===0) cgBanner();
   padMeta();
   updateAudio();
 }
@@ -4264,7 +4311,7 @@ function init(){
   buildScene();
   menuCam=new THREE.PerspectiveCamera(55,1,0.5,6000);
   setupRace('demo'); applyLiveries(); applyGfx(); bindUI(); setupTouch(); updateRecords();
-  window.__apexHazir=true; $('err').style.display='none';
+  window.__apexHazir=true; $('err').style.display='none'; cgInit();
   requestAnimationFrame(t=>{ last=t; frame(t); });
 }
 window.addEventListener('error',e=>{ if($('toast')) toast('Hata: '+e.message+(e.lineno?' (satır '+e.lineno+')':'')); });
