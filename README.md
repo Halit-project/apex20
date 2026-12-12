@@ -1,6 +1,6 @@
 # Apex 20
 
-**Hemen oyna: https://halit-project.github.io/apex20/**
+**Hemen oyna: https://apex20game.com/**
 
 ![Apex 20](kapak.jpg)
 
