@@ -6,8 +6,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://apex20game.com/">
-<meta http-equiv="refresh" content="0; url=https://apex20game.com/">
-<script>location.replace("https://apex20game.com/"+location.search+location.hash);</script>
+<script>
+// Oyuncunun bu adresteki kaydı (rekorlar, kariyer, ayarlar) yeni siteye adres çubuğuyla taşınır; yeni sitede ilerleme varsa oyuncuya sorulur
+(function(){ var u="https://apex20game.com/"+location.search, d=null; try{ d=localStorage.getItem("apex20_kayit"); }catch(e){}
+  u+= d ? "#tasi="+encodeURIComponent(d) : location.hash; location.replace(u); })();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=https://apex20game.com/"></noscript>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f17;color:#e8ecf3;font:16px/1.5 system-ui,sans-serif;text-align:center}a{color:#ff8a3d}</style>
 </head>
 <body>
